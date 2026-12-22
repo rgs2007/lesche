@@ -3,9 +3,9 @@
 @font-face{font-family:Commissioner;src:url(fonts/commissioner-latin-wght-normal.woff2) format("woff2");font-weight:100 900;font-display:swap}
 /* One job per color.
    sage: background; paper: cards; ochre: the other person's half, nothing else;
-   blue: buttons and your own messages; pine: the guide, only to you; red: deleting. */
+   black and gray: reading; blue: only what you can tap; red: deleting. */
 :root{--sage:#D9E5DC;--paper:#FDFEFC;--ochre:#F7C843;--blue:#2347A0;--pine:#2F5442;--red:#A3262A;
- --ink:#14204A;--soft:#474E6B;--field:#E9F0EA;--line:#C3D3C7;--rule:#8FAA97;
+ --ink:#222222;--soft:#585858;--mine:#CBDDD0;--field:#E9F0EA;--line:#C3D3C7;--rule:#8FAA97;
  --head:Neohellenic,"Gill Sans",Optima,sans-serif;--body:Commissioner,"Segoe UI",system-ui,sans-serif}
 *{box-sizing:border-box}
 a,button,label,summary,select{touch-action:manipulation}
@@ -23,8 +23,7 @@ button,input,textarea,select{font:inherit;color:inherit}
 :focus-visible{outline:3px solid var(--blue);outline-offset:3px}
 main:focus{outline:none}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-.demo{background:var(--pine);color:#fff;font-size:.85rem;padding:.55rem 1.1rem;line-height:1.4}
-.demo button:focus-visible{outline-color:#fff}
+.demo{background:var(--mine);color:var(--ink);font-size:.85rem;padding:.55rem 1.1rem;line-height:1.4}
 .demo button{background:none;border:0;padding:.35rem .2rem;text-decoration:underline;cursor:pointer}
 header{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:.2rem 1.5rem;max-width:68rem;margin:auto;padding:1rem 1.1rem}
 .brand{font:700 1.6rem var(--head);text-decoration:none}
@@ -49,11 +48,13 @@ main{max-width:68rem;margin:auto;padding:1rem 1.1rem 5rem}
 label,.q{display:block;font-weight:600;line-height:1.35}
 .hint{font-size:.98rem;line-height:1.45;color:var(--soft);font-weight:400}
 textarea,input[type=text],select{width:100%;margin-top:.4rem;padding:.7rem .8rem;background:var(--field);border:0;border-bottom:2px solid var(--blue);border-radius:0;font-size:1rem;line-height:1.45;resize:vertical}
-textarea::placeholder,input::placeholder{color:#5F6580;opacity:1}
+textarea::placeholder,input::placeholder{color:#666;opacity:1}
 textarea.big{font:700 1.5rem/1.2 var(--head);word-spacing:-.14em}
 .btn{display:inline-block;border:0;cursor:pointer;background:var(--blue);color:#fff;font-weight:650;padding:.8rem 1.25rem;border-radius:3px;text-decoration:none;min-height:44px}
 .btn.quiet{background:transparent;color:inherit;box-shadow:inset 0 0 0 1.5px currentColor}
 .btn:hover{filter:brightness(1.08)}
+.link,main a:not(.btn):not(.item):not(.back){color:var(--blue)}
+.demo button{color:var(--blue)}
 .link{background:none;border:0;padding:.6rem 0;cursor:pointer;text-decoration:underline;text-underline-offset:3px;text-align:left}
 .row{display:flex;flex-wrap:wrap;gap:.7rem;align-items:center}
 .pick{border:0;padding:0;margin:0}
@@ -69,8 +70,8 @@ textarea.big{font:700 1.5rem/1.2 var(--head);word-spacing:-.14em}
 .opts label:has(:checked){background:var(--blue);color:#fff}
 .opts label:has(:focus-visible){outline:3px solid var(--ink);outline-offset:2px}
 .warn{color:var(--red);font-size:.93rem;margin-top:.4rem}
-dl{margin:0}dt{font-size:.98rem;color:var(--soft);margin-top:.9rem}dd{margin:.05rem 0 0;overflow-wrap:anywhere}
-.other dt{color:#4d3f0c}
+dl{margin:0}dt{font-size:.98rem;color:var(--soft);margin-top:.9rem}dd{margin:.05rem 0 0;font-weight:550;overflow-wrap:anywhere}
+.other dt{color:#4A4021}
 .grid{display:grid;gap:1.6rem;margin-top:1.8rem;align-items:start}
 @media(min-width:46rem){.grid{grid-template-columns:1fr 1fr}}
 section+section{margin-top:3.5rem}
@@ -101,7 +102,7 @@ section.part+section.part{margin-top:2.4rem}
 .msgs .again{margin-top:-.8rem}
 .msgs b{display:flex;align-items:center;gap:.4rem;font-size:.88rem;font-weight:650;margin-bottom:.25rem}
 .msgs li>p{background:var(--field);padding:.65rem .9rem}
-.msgs .me{justify-self:end}.msgs .me b{justify-content:flex-end;color:var(--soft)}.msgs .me>p{background:var(--blue);color:#fff}
+.msgs .me{justify-self:end}.msgs .me b{justify-content:flex-end;color:var(--soft)}.msgs .me>p{background:var(--mine)}
 .msgs .all{max-width:32rem;justify-self:center;text-align:center;font-size:.98rem;color:var(--soft)}
 .tip{border:1.5px solid var(--pine);color:var(--ink);padding:.8rem 1rem .3rem;margin-top:1.1rem;max-width:36rem}
 .tip b{font-size:.95rem}
@@ -157,7 +158,7 @@ section.part+section.part{margin-top:2.4rem}
 .group h2,.h2{font:700 1.4rem/1.15 var(--head);word-spacing:-.14em}
 .known{list-style:none;margin:.6rem 0 0;padding:0}
 .undo{position:fixed;left:50%;bottom:calc(1rem + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:2;display:flex;align-items:center;gap:1.2rem;background:var(--ink);color:#fff;padding:.25rem 1.2rem}
-.undo .link{color:#fff;font-weight:650;min-height:44px}
+.undo .link,.undo .link:hover{color:#fff;font-weight:650;min-height:44px}
 .skip{position:absolute;left:-999px;z-index:3}
 .skip:focus{left:1rem;top:.4rem;background:var(--blue);color:#fff;padding:.6rem 1rem}
 .known li{display:flex;justify-content:space-between;align-items:flex-start;gap:1rem;padding:.55rem 0}

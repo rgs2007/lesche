@@ -18,6 +18,10 @@ The card asks:
 
 No real names, photos, employers or addresses. Only short, approved themes are kept. Conversations are kept in full, seen only by the people in them, until deleted. An idea from a talk is kept only if everyone in it agrees. The "What we know about you" page shows everything kept, with a delete button for each item.
 
+## Cards and conversations
+
+A card is a question waiting for people. It becomes a conversation only when people start talking about it, so the two live on separate pages.
+
 ## Files
 
 - `index.html`, `style.css`, `app.js`: plain HTML, CSS and JavaScript, no build step

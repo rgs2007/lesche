@@ -145,7 +145,7 @@ function wait(id){
   const find = (p, wide) => { c.match = p; c.wide = wide; save(); if (location.hash === "#wait/" + id) matched(c, true); };
   if (quick) timer = setTimeout(() => find(c.first, false), 2200);
   else $("#skip").onclick = () => find(["ruth","deji","ines","tomas"][S.n % 4], true);
-  $("#close").onclick = () => { S.mine = S.mine.filter(x => x !== c); save(); go("#talks"); };
+  $("#close").onclick = () => { S.mine = S.mine.filter(x => x !== c); save(); go("#cards"); };
 }
 
 function matched(c, anim){
@@ -173,13 +173,17 @@ function cards(){
   const taken = S.talks.map(t => t.from);
   const invited = S.invite && !taken.includes("o1");
   const list = OPEN.filter(o => !taken.includes(o.id) && !(invited && o.id === "o1"));
-  app.innerHTML = `
-  ${invited ? `<section class="stack invite"><h1>Someone would like to talk with you</h1>
+  const mine = S.mine.filter(c => c.state === "open").sort((x,y) => !!y.match - !!x.match);
+  app.innerHTML = `<h1>Cards</h1>
+  ${mine.length ? `<section class="first"><h2>Your cards</h2><ul class="convs">${mine.map(c => c.match
+      ? conv("#wait/"+c.id, c.what, "", `<p class="with">${people([c.match])}<b>${PEOPLE[c.match].name} fits your card</b></p><span class="btn">See ${PEOPLE[c.match].name}'s half</span>`)
+      : conv("#wait/"+c.id, c.what, `<p class="hint">Looking for people</p>`)).join("")}</ul></section>` : ""}
+  ${invited ? `<section class="stack invite"><h2>Someone would like to talk with you</h2>
     <p class="what">${esc(OPEN[0].what)}</p>
     <p>We never say which part of your profile made you a fit.</p>
     <div class="row"><a class="btn" href="#join/o1">Read the card</a><button class="btn quiet" id="noinv">Not now</button></div></section>`:""}
-  <section><h1>Open cards</h1><p class="lead">One person is enough to start each of these. Up to four can take part.</p>
-    ${list.length ? `<div class="grid">${list.map(o=>`<article class="paper half stack"><h2>${esc(o.what)}</h2>
+  <section><h2>Cards from other people</h2><p>One person is enough to start each of these. Up to four can take part.</p>
+    ${list.length ? `<div class="grid">${list.map(o=>`<article class="paper half stack"><h3>${esc(o.what)}</h3>
       <p class="by">${token(o.by)}${esc(PEOPLE[o.by].name)} wants to ${sentence(arr(o.goal).map(g=>WANT[g]))}</p>
       <dl><dt>Who they want to talk with</dt><dd>${esc(o.who)}</dd></dl>
       <a class="btn" href="#join/${o.id}">Read the card</a></article>`).join("")}</div>`
@@ -230,22 +234,21 @@ function replies(t){
   ][Math.min(t.step, 3)];
 }
 
-/* The shape of a card shows where it stands: half a card is waiting, two halves are together, a whole pale card is finished. */
+/* A card is a question waiting for people. It becomes a conversation only when people start talking.
+   Its shape shows where it stands: half a card is waiting, two halves have found each other, a whole pale card is finished. */
+const people = keys => `<span class="tokens">${keys.map(token).join("")}</span>`;
+const conv = (href, what, first, second="") => `<li><a class="conv" href="${href}"><div class="paper half"><p class="what">${esc(what)}</p>${first}</div>${second?`<div class="other">${second}</div>`:""}</a></li>`;
+
 function talks(old){
-  const open = S.mine.filter(c => c.state === "open"), done = S.talks.filter(t => t.done), now = S.talks.filter(t => !t.done);
+  const done = S.talks.filter(t => t.done), now = S.talks.filter(t => !t.done), waiting = S.mine.some(c => c.state === "open");
   const last = t => { const m = t.msgs[t.msgs.length-1]; return m.w === "all" ? m.t : `${m.w === "me" ? "You" : PEOPLE[m.w].name}: ${m.t}`; };
-  const people = keys => `<span class="tokens">${keys.map(token).join("")}</span>`;
-  const conv = (href, what, first, second="") => `<li><a class="conv" href="${href}"><div class="paper half"><p class="what">${esc(what)}</p>${first}</div>${second?`<div class="other">${second}</div>`:""}</a></li>`;
   const items = old
     ? done.map(t => `<li><a class="conv whole" href="#end/${t.id}"><p class="what">${esc(t.what)}</p><p class="with">${people(group(t))}With ${names(t)}</p>${t.line?`<p class="hint">Still open: ${esc(t.line)}</p>`:""}${t.closed?"":`<p class="go">Say how it went</p>`}</a></li>`)
-    : [...open.filter(c => c.match).map(c => conv("#wait/"+c.id, c.what, "", `<p class="with">${people([c.match])}<b>${PEOPLE[c.match].name} fits your card</b></p><span class="btn">See ${PEOPLE[c.match].name}'s half</span>`)),
-       ...now.map(t => conv("#talk/"+t.id, t.what, "", `<p class="with">${people(group(t))}<b>Talking with ${names(t)}</b></p><p class="last" dir="auto">${esc(last(t))}</p>`)),
-       ...open.filter(c => !c.match).map(c => conv("#wait/"+c.id, c.what, `<p class="hint">Looking for people</p>`))];
-  const n = open.length + now.length;
+    : now.map(t => conv("#talk/"+t.id, t.what, "", `<p class="with">${people(group(t))}<b>With ${names(t)}</b></p><p class="last" dir="auto">${esc(last(t))}</p>`));
   app.innerHTML = `<h1>Conversations</h1>
-    <nav class="tabs" aria-label="Conversations"><a href="#talks" ${old?"":'aria-current="page"'}>Now <span>${n}</span></a><a href="#finished" ${old?'aria-current="page"':""}>Finished <span>${done.length}</span></a></nav>
+    <nav class="tabs" aria-label="Conversations"><a href="#talks" ${old?"":'aria-current="page"'}>Now <span>${now.length}</span></a><a href="#finished" ${old?'aria-current="page"':""}>Finished <span>${done.length}</span></a></nav>
     ${items.length ? `<ul class="convs">${items.join("")}</ul>` : old ? `<p class="lead">Nothing finished yet. Conversations come here when you finish them.</p>`
-      : `<p class="lead">Nothing here yet. A conversation begins with a card.</p><p style="margin-top:1.2rem"><a class="btn" href="#start">Write a card</a></p>`}`;
+      : `<p class="lead">No conversations yet. One begins when you and someone else start talking about a card.</p><p style="margin-top:1.2rem"><a class="btn" href="${waiting?"#cards":"#start"}">${waiting?"See your cards":"Write a card"}</a></p>`}`;
 }
 const group = t => [t.who, ...(t.more || (t.third ? [t.third] : []))];
 const names = t => new Intl.ListFormat("en").format(group(t).map(k => PEOPLE[k].name));
@@ -415,9 +418,9 @@ function render(){
   const [name,id] = (location.hash.slice(1) || "start").split("/");
   name === "talks" ? talks() : (R[name] || start)(id);
   document.body.classList.toggle("intalk", !!$(".talk"));
-  const tab = {finished:"talks",cards:"cards",join:"cards",talks:"talks",talk:"talks",wait:"talks",end:"talks",you:"you",known:"you"}[name];
+  const tab = {finished:"talks",cards:"cards",card:"cards",join:"cards",wait:"cards",talks:"talks",talk:"talks",end:"talks",you:"you",known:"you"}[name];
   document.querySelectorAll("header nav a").forEach(a => a.hash === "#"+tab ? a.setAttribute("aria-current","page") : a.removeAttribute("aria-current"));
-  const n = S.talks.filter(t=>!t.done).length + S.mine.filter(c=>c.state==="open").length;
+  const n = S.mine.filter(c => c.state === "open" && c.match).length; // cards that someone fits
   document.getElementById("count").textContent = n || "";
 }
 addEventListener("hashchange", () => { if (location.hash === "#app") return app.focus(); undoBar.hidden = true; render(); scrollTo(0,0); app.focus({preventScroll:true}); });

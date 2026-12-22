@@ -72,7 +72,7 @@ function start(){
     <div class="stack">
       <h1>Bring a question. Think it through with other people.</h1>
       <p class="lead">Write one card. We look for people who have lived it, studied it or are simply curious. One is enough to start, and up to four of you can talk.</p>
-      <a class="link" href="#others">Or answer another person's card</a>
+      <a class="link" href="#foryou">Or answer another person's card</a>
     </div>
     <form class="paper half stack" id="f">
       <div><label for="what">What do you want to talk about?</label>
@@ -140,7 +140,7 @@ function wait(id){
     <h1>${quick ? "Looking for people" : "Nobody fits yet"}</h1>
     <p class="lead">${quick ? "You can start as soon as one person fits. Others can join later." : "Your card stays open. You can leave, and we'll tell you when the first person fits. Each day we look a little wider."}</p>
     <div class="paper half"><p class="what">${esc(c.what)}</p>${details(c)}</div>
-    ${quick ? "" : `<div class="row"><button class="btn" id="skip">Skip ahead two days</button><a class="btn quiet" href="#others">Answer a card while you wait</a></div>`}
+    ${quick ? "" : `<div class="row"><button class="btn" id="skip">Skip ahead two days</button><a class="btn quiet" href="#foryou">Answer a card while you wait</a></div>`}
     <button class="link" id="close">Close this card</button></div>`;
   const find = (p, wide) => { c.match = p; c.wide = wide; save(); if (location.hash === "#wait/" + id) matched(c, true); };
   if (quick) timer = setTimeout(() => find(c.first, false), 2200);
@@ -176,25 +176,26 @@ function cards(theirs){
   const mine = S.mine.filter(c => c.state === "open").sort((x,y) => !!y.match - !!x.match);
   const mineHtml = mine.length ? `<ul class="convs">${mine.map(c => c.match
       ? conv("#wait/"+c.id, c.what, "", `<p class="with">${people([c.match])}<b>${PEOPLE[c.match].name} fits your card</b></p><span class="btn">See ${PEOPLE[c.match].name}'s half</span>`)
-      : conv("#wait/"+c.id, c.what, `<p class="hint">Looking for people</p>`)).join("")}</ul>` : `<p>You have no cards waiting.</p>`;
+      : conv("#wait/"+c.id, c.what, `<p class="hint">Looking for people</p>`)).join("")}</ul>` : `<p>You have no open cards.</p>`;
+  const fits = mine.filter(c => c.match).length, pill = (n, what) => n ? ` <span class="pill">${n}<span class="sr"> ${what}</span></span>` : "";
   app.innerHTML = `<h1>Cards</h1>
-  <nav class="tabs" aria-label="Cards"><a href="#cards" ${theirs?"":'aria-current="page"'}>For you <span>${mine.length + (invited?1:0)}</span></a><a href="#others" ${theirs?'aria-current="page"':""}>From other people <span>${list.length}</span></a></nav>
-  ${theirs ? `<p>One person is enough to start each of these. Up to four can take part.</p>
-    ${list.length ? `<div class="grid">${list.map(o=>`<article class="paper half stack"><h2>${esc(o.what)}</h2>
-      <p class="by">${token(o.by)}${esc(PEOPLE[o.by].name)} wants to ${sentence(arr(o.goal).map(g=>WANT[g]))}</p>
-      <dl><dt>Who they want to talk with</dt><dd>${esc(o.who)}</dd></dl>
-      <a class="btn" href="#join/${o.id}">Read the card</a></article>`).join("")}</div>`
-    : `<p style="margin-top:1.5rem">You've answered every card here. <a href="#start">Write your own</a>.</p>`}`
-  : `${invited ? `<section class="stack invite"><h2>Someone would like to talk with you</h2>
+  <nav class="tabs" aria-label="Cards"><a href="#cards" ${theirs?"":'aria-current="page"'}>My cards${pill(fits,"with people who fit")}</a><a href="#foryou" ${theirs?'aria-current="page"':""}>For you${pill(invited?1:0,"wanting to talk with you")}</a></nav>
+  ${theirs ? `${invited ? `<section class="stack invite"><h2>Someone wants to talk with you</h2>
     <p class="what">${esc(OPEN[0].what)}</p>
     <p>We never say which part of your profile made you a fit.</p>
     <div class="row"><a class="btn" href="#join/o1">Read the card</a><button class="btn quiet" id="noinv">Not now</button></div></section>`:""}
-    <section><h2>Your cards</h2>${mineHtml}<p style="margin-top:1.4rem"><a class="btn quiet" href="#start">Write a card</a></p></section>`}`;
+    <section><h2>Recommended cards</h2><p>${kept().length ? "Chosen from what you bring." : `<a href="#you">Tell us what you bring</a>, and these will fit you better.`} Up to four people can take part in each.</p>
+    ${list.length ? `<div class="grid">${list.map(o=>`<article class="paper half stack"><h3>${esc(o.what)}</h3>
+      <p class="by">${token(o.by)}${esc(PEOPLE[o.by].name)} wants to ${sentence(arr(o.goal).map(g=>WANT[g]))}</p>
+      <dl><dt>Who they want to talk with</dt><dd>${esc(o.who)}</dd></dl>
+      <a class="btn" href="#join/${o.id}">Read the card</a></article>`).join("")}</div>`
+    : `<p style="margin-top:1.5rem">Nothing new for you right now. We'll keep looking.</p>`}</section>`
+  : `${mineHtml}<p style="margin-top:1.6rem"><a class="btn quiet" href="#start">Write a card</a></p>`}`;
   const b = $("#noinv"); if (b) b.onclick = () => { S.invite = false; save(); render(); app.focus({preventScroll:true}); };
 }
 
 function join(id){
-  const o = OPEN.find(x => x.id === id); if (!o) return go("#others");
+  const o = OPEN.find(x => x.id === id); if (!o) return go("#foryou");
   const name = PEOPLE[o.by].name;
   app.innerHTML = `<div class="narrow stack"><h1>${name}'s card</h1>
     <div><div class="paper half"><p class="what">${esc(o.what)}</p>${details(o)}</div>
@@ -204,7 +205,7 @@ function join(id){
       <fieldset class="pick"><legend>What brings you to it?</legend><div class="opts three" style="color:var(--ink)">
         ${HOW.map((h,i)=>`<label><input type="checkbox" name="mine" value="${i}">${h}</label>`).join("")}</div></fieldset>
       <div><label for="r">What would you like to leave with?</label><input type="text" id="r" maxlength="200"></div>
-      <div class="row"><button class="btn">Start talking</button><a class="btn quiet" href="#others">Not for me</a></div></form></div></div>`;
+      <div class="row"><button class="btn">Start talking</button><a class="btn quiet" href="#foryou">Not for me</a></div></form></div></div>`;
   $("#f").onsubmit = e => { e.preventDefault();
     const t = newTalk(o, o.by, false); t.from = o.id; t.myResult = $("#r").value.trim();
     if ($("[name=p]:checked").value === "question") t.msgs.push({w:"all",t:`You'd like to question what the card takes as given. ${name} is open to that.`});
@@ -391,14 +392,14 @@ function known(){
 }
 
 /* ---------- routing ---------- */
-const others = () => cards(true);
-const R = {others,known,start,card,wait,cards,join,talks,talk,you};
+const foryou = () => cards(true);
+const R = {foryou,known,start,card,wait,cards,join,talks,talk,you};
 function render(){
   clearTimeout(timer);
   const [name,id] = (location.hash.slice(1) || "start").split("/");
   name === "cards" ? cards() : (R[name] || start)(id);
   document.body.classList.toggle("intalk", !!$(".talk"));
-  const tab = {others:"cards",cards:"cards",card:"cards",join:"cards",wait:"cards",talks:"talks",talk:"talks",you:"you",known:"you"}[name];
+  const tab = {foryou:"cards",cards:"cards",card:"cards",join:"cards",wait:"cards",talks:"talks",talk:"talks",you:"you",known:"you"}[name];
   document.querySelectorAll("header nav a").forEach(a => a.hash === "#"+tab ? a.setAttribute("aria-current","page") : a.removeAttribute("aria-current"));
   const n = S.mine.filter(c => c.state === "open" && c.match).length + (S.invite && !S.talks.some(t => t.from === "o1") ? 1 : 0); // people who fit your cards, and invitations
   document.getElementById("count").textContent = n || "";

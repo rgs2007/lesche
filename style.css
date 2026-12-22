@@ -30,7 +30,7 @@ header{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-be
 nav{display:flex;gap:1.05rem}
 nav a{text-decoration:none;padding:.6rem 0;border-bottom:2px solid transparent;font-size:.96rem}
 nav a[aria-current]{border-color:var(--blue)}
-#count:not(:empty){background:var(--blue);color:#fff;border-radius:1rem;padding:0 .45rem;margin-left:.35rem;font-weight:650;font-size:.82rem}
+#count:not(:empty),.tabs .pill{background:var(--blue);color:#fff;border-radius:1rem;padding:0 .45rem;margin-left:.35rem;font-weight:650;font-size:.82rem}
 main{max-width:68rem;margin:auto;padding:1rem 1.1rem 5rem}
 .narrow{max-width:40rem;margin:auto}
 .stack>*+*{margin-top:1.1rem}
@@ -183,7 +183,7 @@ section+section{margin-top:3.5rem}
 .paper textarea.big{min-height:6.4rem}
 .paper .write textarea{min-height:48px}
 
-article h2{font-size:1.6rem}
+article h3{font-size:1.6rem}
 section>h2+.convs{margin-top:1rem}
 h1+section{margin-top:1.8rem}
 section>h2+p:not(.what){margin-top:.35rem}
@@ -192,3 +192,5 @@ section>h2+p:not(.what){margin-top:.35rem}
 .more form{padding:.2rem 0 1rem}.more form .btn{margin-top:.7rem}
 .tip .opts{margin:.7rem 0 .2rem}
 .tabs+section,.tabs+p{margin-top:0}
+.tabs .pill{color:#fff;font-weight:650;margin-left:.3rem}
+.tabs .pill .sr{color:inherit}

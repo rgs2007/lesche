@@ -98,9 +98,6 @@ section+section{margin-top:3.5rem}
 .with b{font-weight:650}
 .last{margin-top:.45rem;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
 .conv .btn{margin-top:.8rem}
-.whole{background:var(--field);box-shadow:inset 0 0 0 1px var(--rule);padding:1.1rem 1.2rem}
-.whole .with,.whole .hint{margin-top:.5rem}
-.go{margin-top:.5rem;color:var(--blue);font-weight:650;text-decoration:underline;text-underline-offset:3px}
 
 /* Conversation: messages scroll, the reply box stays */
 .talk{display:grid;grid-template-columns:minmax(0,1fr);max-width:62rem;margin:auto}
@@ -186,8 +183,12 @@ section+section{margin-top:3.5rem}
 .paper textarea.big{min-height:6.4rem}
 .paper .write textarea{min-height:48px}
 
-article h3{font-size:1.6rem}
-section.first{margin-top:1.6rem}
+article h2{font-size:1.6rem}
 section>h2+.convs{margin-top:1rem}
 h1+section{margin-top:1.8rem}
 section>h2+p:not(.what){margin-top:.35rem}
+.more{margin-top:.9rem;border-top:1px solid var(--line);padding-top:.3rem}
+.more .link,#leavebox>.link{display:block;min-height:44px}
+.more form{padding:.2rem 0 1rem}.more form .btn{margin-top:.7rem}
+.tip .opts{margin:.7rem 0 .2rem}
+.tabs+section,.tabs+p{margin-top:0}

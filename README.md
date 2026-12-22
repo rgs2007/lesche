@@ -20,7 +20,7 @@ No real names, photos, employers or addresses. Only short, approved themes are k
 
 ## Cards and conversations
 
-A card is a question waiting for people. It becomes a conversation only when people start talking about it, so the two live on separate pages.
+A card is a question waiting for people. It becomes a conversation only when people start talking about it, so the two live on separate pages. Conversations are not finished or closed: they go quiet, and people can come back or leave.
 
 ## Files
 

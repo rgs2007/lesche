@@ -37,7 +37,7 @@ const BELIEFS = ["Most people can change if they want to","Family comes before p
 const fresh = () => ({ draft:{what:"",premises:"",goal:[],other:"",result:"",who:"",how:[]}, mine:[], talks:[], ideas:[], n:1, invite:true,
   you:{ nick:"", stories:[{t:"",use:0,how:0}], beliefs:["","",""], depth:"" } });
 let S = fresh();
-try { const x = JSON.parse(localStorage.getItem(KEY)); if (x && x.you){ S = Object.assign(fresh(), x); S.draft = {...fresh().draft, ...S.draft, goal:arr(S.draft.goal)}; } } catch(e){}
+try { const x = JSON.parse(localStorage.getItem(KEY)); if (x && x.you){ S = Object.assign(fresh(), x); S.draft = {...fresh().draft, ...S.draft, goal:arr(S.draft.goal)}; S.talks.forEach(t => { delete t.done; delete t.closed; }); } } catch(e){}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){} };
 
 const app = document.getElementById("app");
@@ -72,7 +72,7 @@ function start(){
     <div class="stack">
       <h1>Bring a question. Think it through with other people.</h1>
       <p class="lead">Write one card. We look for people who have lived it, studied it or are simply curious. One is enough to start, and up to four of you can talk.</p>
-      <a class="link" href="#cards">Or answer another person's card</a>
+      <a class="link" href="#others">Or answer another person's card</a>
     </div>
     <form class="paper half stack" id="f">
       <div><label for="what">What do you want to talk about?</label>
@@ -140,7 +140,7 @@ function wait(id){
     <h1>${quick ? "Looking for people" : "Nobody fits yet"}</h1>
     <p class="lead">${quick ? "You can start as soon as one person fits. Others can join later." : "Your card stays open. You can leave, and we'll tell you when the first person fits. Each day we look a little wider."}</p>
     <div class="paper half"><p class="what">${esc(c.what)}</p>${details(c)}</div>
-    ${quick ? "" : `<div class="row"><button class="btn" id="skip">Skip ahead two days</button><a class="btn quiet" href="#cards">Answer a card while you wait</a></div>`}
+    ${quick ? "" : `<div class="row"><button class="btn" id="skip">Skip ahead two days</button><a class="btn quiet" href="#others">Answer a card while you wait</a></div>`}
     <button class="link" id="close">Close this card</button></div>`;
   const find = (p, wide) => { c.match = p; c.wide = wide; save(); if (location.hash === "#wait/" + id) matched(c, true); };
   if (quick) timer = setTimeout(() => find(c.first, false), 2200);
@@ -169,30 +169,32 @@ function matched(c, anim){
   $("#no").onclick = () => { c.match = null; c.first = null; save(); wait(c.id); };
 }
 
-function cards(){
+function cards(theirs){
   const taken = S.talks.map(t => t.from);
   const invited = S.invite && !taken.includes("o1");
   const list = OPEN.filter(o => !taken.includes(o.id) && !(invited && o.id === "o1"));
   const mine = S.mine.filter(c => c.state === "open").sort((x,y) => !!y.match - !!x.match);
-  app.innerHTML = `<h1>Cards</h1>
-  ${mine.length ? `<section class="first"><h2>Your cards</h2><ul class="convs">${mine.map(c => c.match
+  const mineHtml = mine.length ? `<ul class="convs">${mine.map(c => c.match
       ? conv("#wait/"+c.id, c.what, "", `<p class="with">${people([c.match])}<b>${PEOPLE[c.match].name} fits your card</b></p><span class="btn">See ${PEOPLE[c.match].name}'s half</span>`)
-      : conv("#wait/"+c.id, c.what, `<p class="hint">Looking for people</p>`)).join("")}</ul></section>` : ""}
-  ${invited ? `<section class="stack invite"><h2>Someone would like to talk with you</h2>
-    <p class="what">${esc(OPEN[0].what)}</p>
-    <p>We never say which part of your profile made you a fit.</p>
-    <div class="row"><a class="btn" href="#join/o1">Read the card</a><button class="btn quiet" id="noinv">Not now</button></div></section>`:""}
-  <section><h2>Cards from other people</h2><p>One person is enough to start each of these. Up to four can take part.</p>
-    ${list.length ? `<div class="grid">${list.map(o=>`<article class="paper half stack"><h3>${esc(o.what)}</h3>
+      : conv("#wait/"+c.id, c.what, `<p class="hint">Looking for people</p>`)).join("")}</ul>` : `<p>You have no cards waiting.</p>`;
+  app.innerHTML = `<h1>Cards</h1>
+  <nav class="tabs" aria-label="Cards"><a href="#cards" ${theirs?"":'aria-current="page"'}>For you <span>${mine.length + (invited?1:0)}</span></a><a href="#others" ${theirs?'aria-current="page"':""}>From other people <span>${list.length}</span></a></nav>
+  ${theirs ? `<p>One person is enough to start each of these. Up to four can take part.</p>
+    ${list.length ? `<div class="grid">${list.map(o=>`<article class="paper half stack"><h2>${esc(o.what)}</h2>
       <p class="by">${token(o.by)}${esc(PEOPLE[o.by].name)} wants to ${sentence(arr(o.goal).map(g=>WANT[g]))}</p>
       <dl><dt>Who they want to talk with</dt><dd>${esc(o.who)}</dd></dl>
       <a class="btn" href="#join/${o.id}">Read the card</a></article>`).join("")}</div>`
-    : `<p style="margin-top:1.5rem">You've answered every card here. <a href="#start">Write your own</a>.</p>`}</section>`;
-  const b = $("#noinv"); if (b) b.onclick = () => { S.invite = false; save(); cards(); };
+    : `<p style="margin-top:1.5rem">You've answered every card here. <a href="#start">Write your own</a>.</p>`}`
+  : `${invited ? `<section class="stack invite"><h2>Someone would like to talk with you</h2>
+    <p class="what">${esc(OPEN[0].what)}</p>
+    <p>We never say which part of your profile made you a fit.</p>
+    <div class="row"><a class="btn" href="#join/o1">Read the card</a><button class="btn quiet" id="noinv">Not now</button></div></section>`:""}
+    <section><h2>Your cards</h2>${mineHtml}<p style="margin-top:1.4rem"><a class="btn quiet" href="#start">Write a card</a></p></section>`}`;
+  const b = $("#noinv"); if (b) b.onclick = () => { S.invite = false; save(); render(); app.focus({preventScroll:true}); };
 }
 
 function join(id){
-  const o = OPEN.find(x => x.id === id); if (!o) return go("#cards");
+  const o = OPEN.find(x => x.id === id); if (!o) return go("#others");
   const name = PEOPLE[o.by].name;
   app.innerHTML = `<div class="narrow stack"><h1>${name}'s card</h1>
     <div><div class="paper half"><p class="what">${esc(o.what)}</p>${details(o)}</div>
@@ -202,7 +204,7 @@ function join(id){
       <fieldset class="pick"><legend>What brings you to it?</legend><div class="opts three" style="color:var(--ink)">
         ${HOW.map((h,i)=>`<label><input type="checkbox" name="mine" value="${i}">${h}</label>`).join("")}</div></fieldset>
       <div><label for="r">What would you like to leave with?</label><input type="text" id="r" maxlength="200"></div>
-      <div class="row"><button class="btn">Start talking</button><a class="btn quiet" href="#cards">Not for me</a></div></form></div></div>`;
+      <div class="row"><button class="btn">Start talking</button><a class="btn quiet" href="#others">Not for me</a></div></form></div></div>`;
   $("#f").onsubmit = e => { e.preventDefault();
     const t = newTalk(o, o.by, false); t.from = o.id; t.myResult = $("#r").value.trim();
     if ($("[name=p]:checked").value === "question") t.msgs.push({w:"all",t:`You'd like to question what the card takes as given. ${name} is open to that.`});
@@ -220,8 +222,9 @@ function newTalk(c, who, own){
 const TIPS = [
   "Is there something you've lived, learned or wondered about that they may not know? A short example often helps more than an opinion.",
   "Before you answer, try saying back what you heard in one sentence.",
-  "You've been on this for a while. Is it getting closer to what you wanted to leave with?"
+  "You've been on this for a while. Are you getting what you came for?"
 ];
+const AFTER = { Yes:"Good to know. If something new is still open, you can make a card from it.", Partly:"Tell them what's still missing. They may not know.", "Not yet":"Tell them what you hoped for. They may be able to help." };
 function replies(t){
   const last = [...t.msgs].reverse().find(m => m.w === "me").t.replace(/\s+/g," ");
   const cut = last.length > 90 ? last.slice(0, 90).replace(/\s\S*$/,"") + "…" : last;
@@ -235,53 +238,53 @@ function replies(t){
 }
 
 /* A card is a question waiting for people. It becomes a conversation only when people start talking.
-   Its shape shows where it stands: half a card is waiting, two halves have found each other, a whole pale card is finished. */
+   Its shape shows where it stands: half a card is waiting, two halves have found each other. */
 const people = keys => `<span class="tokens">${keys.map(token).join("")}</span>`;
 const conv = (href, what, first, second="") => `<li><a class="conv" href="${href}"><div class="paper half"><p class="what">${esc(what)}</p>${first}</div>${second?`<div class="other">${second}</div>`:""}</a></li>`;
 
-function talks(old){
-  const done = S.talks.filter(t => t.done), now = S.talks.filter(t => !t.done), waiting = S.mine.some(c => c.state === "open");
+function talks(){
+  const waiting = S.mine.some(c => c.state === "open");
   const last = t => { const m = t.msgs[t.msgs.length-1]; return m.w === "all" ? m.t : `${m.w === "me" ? "You" : PEOPLE[m.w].name}: ${m.t}`; };
-  const items = old
-    ? done.map(t => `<li><a class="conv whole" href="#end/${t.id}"><p class="what">${esc(t.what)}</p><p class="with">${people(group(t))}With ${names(t)}</p>${t.line?`<p class="hint">Still open: ${esc(t.line)}</p>`:""}${t.closed?"":`<p class="go">Say how it went</p>`}</a></li>`)
-    : now.map(t => conv("#talk/"+t.id, t.what, "", `<p class="with">${people(group(t))}<b>With ${names(t)}</b></p><p class="last" dir="auto">${esc(last(t))}</p>`));
   app.innerHTML = `<h1>Conversations</h1>
-    <nav class="tabs" aria-label="Conversations"><a href="#talks" ${old?"":'aria-current="page"'}>Now <span>${now.length}</span></a><a href="#finished" ${old?'aria-current="page"':""}>Finished <span>${done.length}</span></a></nav>
-    ${items.length ? `<ul class="convs">${items.join("")}</ul>` : old ? `<p class="lead">Nothing finished yet. Conversations come here when you finish them.</p>`
-      : `<p class="lead">No conversations yet. One begins when you and someone else start talking about a card.</p><p style="margin-top:1.2rem"><a class="btn" href="${waiting?"#cards":"#start"}">${waiting?"See your cards":"Write a card"}</a></p>`}`;
+    ${S.talks.length ? `<ul class="convs" style="margin-top:1.6rem">${S.talks.map(t => conv("#talk/"+t.id, t.what, "", `<p class="with">${people(group(t))}<b>With ${names(t)}</b></p><p class="last" dir="auto">${esc(last(t))}</p>`)).join("")}</ul>`
+      : `<p class="lead" style="margin-top:1rem">No conversations yet. One begins when you and someone else start talking about a card.</p><p style="margin-top:1.2rem"><a class="btn" href="${waiting?"#cards":"#start"}">${waiting?"See your cards":"Write a card"}</a></p>`}`;
 }
+const bump = t => { S.talks = [t, ...S.talks.filter(x => x !== t)]; }; // latest activity first
 const group = t => [t.who, ...(t.more || (t.third ? [t.third] : []))];
 const names = t => new Intl.ListFormat("en").format(group(t).map(k => PEOPLE[k].name));
 
 /* A torn token per person, so people in a group are easy to tell apart. */
 const token = k => k === "me" ? "" : `<span class="token ${k}" aria-hidden="true">${PEOPLE[k].name[0]}</span>`;
 const wide = matchMedia("(min-width:60rem)");
-const LEAVE = own => own ? "This deletes the conversation. Your card goes back to looking for people." : "This deletes the conversation.";
+const LEAVE = t => group(t).length > 1 ? "The others can keep talking. You won't see this conversation anymore." : "You won't see this conversation anymore." + (t.own ? " Your card goes back to looking for people." : "");
 
 function talk(id){
   const t = S.talks.find(x => x.id === id); if (!t) return go("#talks");
-  if (t.done) return end(id);
-  const p = PEOPLE[t.who], tip = t.tip < t.step + 1 && TIPS[t.step], full = group(t).length > 2;
+  const p = PEOPLE[t.who], tip = t.tip < t.step + 1 && (t.step === 2 && t.got ? AFTER[t.got] : TIPS[t.step]), full = group(t).length > 2;
   const want = t.own ? t.result : t.myResult;
   document.body.classList.add("intalk"); // sizes the message list before it scrolls to the end
   app.innerHTML = `<div class="paper talk">
     <div class="talktop">
-      <div class="bar"><a class="back" href="#talks"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M12.5 4 6.5 10l6 6" fill="none" stroke="currentColor" stroke-width="2"/></svg>Conversations</a>
-        <button type="button" class="link" id="fin">Finish</button></div>
+      <div class="bar"><a class="back" href="#talks"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M12.5 4 6.5 10l6 6" fill="none" stroke="currentColor" stroke-width="2"/></svg>Conversations</a></div>
       <h1 class="what">${esc(t.what)}</h1>
       <div class="who"><span class="tokens">${group(t).map(token).join("")}</span><p class="hint">With ${names(t)}. ${group(t).length+1} of up to 4 people.</p>
         ${t.step>=1 && !full ? `<button type="button" class="link" id="third">Let another person join</button>`:""}</div>
     </div>
-    <details class="about" ${wide.matches?"open":""}><summary>The card</summary><div class="aboutin"><dl>
+    <details class="about" ${wide.matches?"open":""}><summary>Card and options</summary><div class="aboutin"><dl>
       ${t.premises?`<dt>What we take as given</dt><dd>${esc(t.premises)}</dd>`:""}
       ${arr(t.goal).length?`<dt>Kind of talk</dt><dd>${esc(sentence(arr(t.goal)))}</dd>`:""}
       ${want?`<dt>What you'd like to leave with</dt><dd>${esc(want)}</dd>`:""}</dl>
+      <div class="more">
+        <button type="button" class="link" data-open="qbox">Make a new card from this</button>
+        <form id="qbox" hidden><label for="openq">What question is still open?</label><textarea id="openq" rows="2" maxlength="200" required></textarea><button class="btn">Continue the card</button></form>
+        <button type="button" class="link" data-open="ibox">Suggest an idea to keep</button>
+        <form id="ibox" hidden><label for="idea">What idea is worth keeping?</label><p class="hint">No names and no personal stories. It's kept only if everyone here agrees.</p><textarea id="idea" rows="2" maxlength="200" required></textarea><button class="btn">Ask everyone</button></form></div>
       <div id="leavebox"><button type="button" class="link" id="leave">Leave this conversation</button></div></div></details>
     <div class="log" id="log" tabindex="0" role="region" aria-label="Messages">
       <ul class="msgs">${t.msgs.map((m,i) => { const again = i && t.msgs[i-1].w === m.w;
         return m.w==="all" ? `<li class="all">${esc(m.t)}</li>` :
         `<li class="${m.w==="me"?"me":""} ${again?"again":""}">${again?`<span class="sr">${m.w==="me"?"You":PEOPLE[m.w].name}</span>`:`<b>${token(m.w)}${m.w==="me"?esc(S.you.nick||"You"):PEOPLE[m.w].name}</b>`}<p dir="auto">${esc(m.t)}</p></li>`; }).join("")}</ul>
-      ${tip ? `<div class="tip"><b>The guide, only to you</b><p>${tip}</p><button type="button" class="link" id="hide">Hide this</button></div>`:""}
+      ${tip ? `<div class="tip"><b>The guide, only to you</b><p>${tip}</p>${t.step === 2 && !t.got ? `<div class="opts three">${["Yes","Partly","Not yet"].map(x=>`<label><input type="radio" name="got" value="${x}">${x}</label>`).join("")}</div>`:""}<button type="button" class="link" id="hide">Hide this</button></div>`:""}
     </div>
     <button type="button" class="jump" id="jump" hidden>Jump to latest</button>
     <form id="f" class="reply"><label for="m">Your reply</label>
@@ -296,15 +299,20 @@ function talk(id){
   $("#anyway").onclick = () => { sure = true; $("#f").requestSubmit(); };
   $("#f").onsubmit = e => { e.preventDefault(); const v = $("#m").value.trim(); if (!v) return;
     if (IDENT.test(v) && !sure){ $("#ident").hidden = false; return $("#m").focus(); }
-    t.msgs.push({w:"me",t:v}); const r = replies(t), from = group(t)[t.step % group(t).length]; t.step++; save(); redraw(id, true); $("#m").focus({preventScroll:true});
-    setTimeout(() => { if (!S.talks.includes(t) || t.done) return; t.msgs.push({w:from,t:r}); save();
+    t.msgs.push({w:"me",t:v}); const r = replies(t), from = group(t)[t.step % group(t).length]; t.step++; bump(t); save(); redraw(id, true); $("#m").focus({preventScroll:true});
+    setTimeout(() => { if (!S.talks.includes(t)) return; t.msgs.push({w:from,t:r}); bump(t); save();
       if (location.hash === "#talk/"+id){ redraw(id, false); say(PEOPLE[from].name+": "+r); } }, 1500); };
   if (tip) $("#hide").onclick = () => { t.tip = t.step + 1; save(); redraw(id, false); $("#m").focus({preventScroll:true}); };
-  $("#fin").onclick = () => { t.done = true; save(); go("#end/"+id); };
+  on("[name=got]","change", e => { t.got = e.target.value; save(); redraw(id, false); say(AFTER[t.got]); });
+  on("[data-open]","click", e => { const f = $("#"+e.target.dataset.open); f.hidden = !f.hidden; e.target.setAttribute("aria-expanded", !f.hidden); if (!f.hidden) $("textarea", f).focus(); });
+  $("#qbox").onsubmit = e => { e.preventDefault(); const v = $("#openq").value.trim(); if (!v) return; S.draft = {...fresh().draft, what:v}; save(); go("#card"); };
+  $("#ibox").onsubmit = e => { e.preventDefault(); const v = $("#idea").value.trim(); if (!v) return; S.ideas.push(v); t.msgs.push({w:"all",t:`Everyone agreed to keep this idea: “${v}”`}); bump(t); $("#idea").value = ""; $("#ibox").hidden = true; save(); redraw(id, true); say("Everyone agreed. The idea is kept."); };
   const leave = () => { S.talks = S.talks.filter(x => x !== t);
-    const c = S.mine.find(x => x.talk === t.id); if (c){ c.state="open"; c.match=null; c.first=null; c.talk=null; }
+    let c = S.mine.find(x => x.talk === t.id);
+    if (c && group(t).length > 1){ S.mine = S.mine.filter(x => x !== c); c = null; } // the others go on with the card
+    if (c){ c.state="open"; c.match=null; c.first=null; c.talk=null; }
     save(); go(c ? "#wait/"+c.id : "#talks"); };
-  const askLeave = () => { $("#leave").onclick = () => { $("#leavebox").innerHTML = `<p>${LEAVE(t.own)}</p><div class="row"><button type="button" class="btn" id="stay">Stay</button><button type="button" class="link danger" id="really">Leave and delete</button></div>`;
+  const askLeave = () => { $("#leave").onclick = () => { $("#leavebox").innerHTML = `<p>${LEAVE(t)}</p><div class="row"><button type="button" class="btn" id="stay">Stay</button><button type="button" class="link danger" id="really">Leave</button></div>`;
     $("#stay").focus(); $("#really").onclick = leave;
     $("#stay").onclick = () => { $("#leavebox").innerHTML = `<button type="button" class="link" id="leave">Leave this conversation</button>`; askLeave(); $("#leave").focus(); }; }; };
   askLeave();
@@ -317,40 +325,12 @@ const atEnd = () => { const l = $("#log"); return l.scrollHeight - l.scrollTop -
 function redraw(id, toEnd){
   const end = toEnd || atEnd(), top = $("#log").scrollTop, open = $(".about").open, v = toEnd ? "" : $("#m").value;
   const f = document.activeElement === $("#m"), a = $("#m").selectionStart, z = $("#m").selectionEnd, leaving = !!$("#really");
-  talk(id); $(".about").open = open; $("#m").value = toEnd && !v ? $("#m").value : v;
+  const forms = ["qbox","ibox"].map(k => [k, $("#"+k).hidden, $("textarea", $("#"+k)).value]), at = document.activeElement.id;
+  talk(id); $(".about").open = open;
+  forms.forEach(([k,h,x]) => { $("#"+k).hidden = h; $("textarea", $("#"+k)).value = x; }); if (at === "openq" || at === "idea") $("#"+at).focus({preventScroll:true}); $("#m").value = toEnd && !v ? $("#m").value : v;
   if (f){ $("#m").focus({preventScroll:true}); if (!toEnd) $("#m").setSelectionRange(a, z); }
   if (leaving) $("#leave").click();
   if (!end){ $("#log").scrollTop = top; $("#jump").hidden = false; }
-}
-
-function end(id){
-  const t = S.talks.find(x => x.id === id); if (!t) return go("#talks");
-  if (!Array.isArray(t.again)) t.again = t.again === "Yes" ? [t.who] : [];
-  const want = t.own ? t.result : t.myResult;
-  if (t.closed){
-    app.innerHTML = `<div class="narrow stack"><h1>${t.again.length ? `You and ${new Intl.ListFormat("en").format(t.again.map(k=>PEOPLE[k].name))} want to talk again` : "This conversation is closed"}</h1>
-      <p class="lead">${t.again.length ? "Bring a new question, or invite someone new along." : "Your answers stay private."}</p>
-      ${t.line?`<div class="paper half stack"><p class="hint">Still open</p><p class="what">${esc(t.line)}</p><button class="btn" id="next">Make this a new card</button></div>`:""}
-      <a class="btn ${t.line?"quiet":""}" href="#start">Write a card</a>
-      <p><a href="#known">See what we know about you</a></p></div>`;
-    if (t.line) $("#next").onclick = () => { S.draft = {...fresh().draft, what:t.line}; save(); go("#card"); };
-    return;
-  }
-  app.innerHTML = `<form class="narrow stack" id="f"><h1>Before you go</h1><p class="lead">You can skip any of these.</p>
-    <div class="paper half stack">
-      <fieldset class="pick"><legend>${want?`You wanted: “${esc(want)}” Did you get it?`:"Did you get what you came for?"}</legend><div class="opts">
-        ${["Yes","Partly","No","Something else"].map(x=>`<label><input type="radio" name="got" value="${x}">${x}</label>`).join("")}</div></fieldset>
-      <div><label for="line">What question is still open?</label><p class="hint">It can become your next card.</p><textarea id="line" rows="2" maxlength="200"></textarea></div>
-      <fieldset class="pick"><legend>Who would you talk with again?</legend><p class="hint">They only find out if they choose you too.</p><div class="opts">
-        ${group(t).map(k=>`<label><input type="checkbox" name="again" value="${k}">${PEOPLE[k].name}</label>`).join("")}</div></fieldset>
-      ${t.step > 1 ? `<fieldset class="pick"><legend>May we keep one idea from this talk?</legend><p class="hint">No names and no personal stories. It's kept only if everyone agrees, and no answer means no.</p>
-        <label for="idea" class="sr">The idea</label><textarea id="idea" rows="2" maxlength="200">Trying something small can teach more than waiting to be sure.</textarea><div class="opts">
-        ${["Yes","No"].map(x=>`<label><input type="radio" name="keep" value="${x}">${x}</label>`).join("")}</div></fieldset>`:""}
-      <button class="btn">Close the conversation</button></div></form>`;
-  $("#f").onsubmit = e => { e.preventDefault(); const v = n => ($(`[name=${n}]:checked`)||{}).value || "";
-    t.got = v("got"); t.again = [...app.querySelectorAll("[name=again]:checked")].map(e => e.value); t.line = $("#line").value.trim(); t.closed = true;
-    if (v("keep") === "Yes" && $("#idea").value.trim()) S.ideas.push($("#idea").value.trim());
-    save(); render(); };
 }
 
 function you(){
@@ -411,16 +391,16 @@ function known(){
 }
 
 /* ---------- routing ---------- */
-const finished = () => talks(true);
-const R = {finished,known,start,card,wait,cards,join,talks,talk,end,you};
+const others = () => cards(true);
+const R = {others,known,start,card,wait,cards,join,talks,talk,you};
 function render(){
   clearTimeout(timer);
   const [name,id] = (location.hash.slice(1) || "start").split("/");
-  name === "talks" ? talks() : (R[name] || start)(id);
+  name === "cards" ? cards() : (R[name] || start)(id);
   document.body.classList.toggle("intalk", !!$(".talk"));
-  const tab = {finished:"talks",cards:"cards",card:"cards",join:"cards",wait:"cards",talks:"talks",talk:"talks",end:"talks",you:"you",known:"you"}[name];
+  const tab = {others:"cards",cards:"cards",card:"cards",join:"cards",wait:"cards",talks:"talks",talk:"talks",you:"you",known:"you"}[name];
   document.querySelectorAll("header nav a").forEach(a => a.hash === "#"+tab ? a.setAttribute("aria-current","page") : a.removeAttribute("aria-current"));
-  const n = S.mine.filter(c => c.state === "open" && c.match).length; // cards that someone fits
+  const n = S.mine.filter(c => c.state === "open" && c.match).length + (S.invite && !S.talks.some(t => t.from === "o1") ? 1 : 0); // people who fit your cards, and invitations
   document.getElementById("count").textContent = n || "";
 }
 addEventListener("hashchange", () => { if (location.hash === "#app") return app.focus(); undoBar.hidden = true; render(); scrollTo(0,0); app.focus({preventScroll:true}); });

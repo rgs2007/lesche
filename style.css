@@ -194,3 +194,10 @@ section>h2+p:not(.what){margin-top:.35rem}
 .tabs+section,.tabs+p{margin-top:0}
 .tabs .pill{color:#fff;font-weight:650;margin-left:.3rem}
 .tabs .pill .sr{color:inherit}
+
+footer{max-width:68rem;margin:auto;padding:1.2rem 1.1rem 2rem;display:flex;flex-wrap:wrap;align-items:center;gap:.4rem .8rem;border-top:1px solid var(--rule)}
+footer select{width:auto;margin:0;min-height:44px;background:var(--paper)}
+footer .hint{flex:1 1 16rem}
+.intalk footer{display:none}
+.from{display:flex;flex-wrap:wrap;align-items:center;gap:0 .5rem;font-size:.92rem;color:var(--soft)}
+.from .link{padding:.45rem 0;min-height:36px}

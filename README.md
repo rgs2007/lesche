@@ -22,9 +22,14 @@ No real names, photos, employers or addresses. Only short, approved themes are k
 
 A card is a question waiting for people. It becomes a conversation only when people start talking about it, so the two live on separate pages. Conversations are not finished or closed: they go quiet, and people can come back or leave.
 
+## Languages
+
+Each person writes in their own language and reads in theirs. Translated messages say so, and the original is one tap away. The mock has English and Portuguese; the real product should be available in any language, translated by AI.
+
 ## Files
 
 - `index.html`, `style.css`, `app.js`: plain HTML, CSS and JavaScript, no build step
+- `lang.js`: the Portuguese site texts and the invented people's messages in three languages, translated by hand
 - `fonts/`: GFS Neohellenic and Commissioner, both under the SIL Open Font License
 
 To run it, open `index.html` in a browser. On GitHub: Settings > Pages > Deploy from a branch > `main` / root.

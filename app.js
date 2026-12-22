@@ -2,13 +2,13 @@
 /* Lesche mock: no server, no AI. Matching and replies are scripted here. */
 const KEY = "lesche-mock-1";
 const PEOPLE = {
-  ines: { name:"Inês", how:0, style:"Likes to go deep, replies slowly", open:"left leave stable job career country moved move immigrant immigrated abroad begin again start starting over change changed new",
+  ines: { name:"Inês", lang:"pt", how:0, style:"Likes to go deep, replies slowly", open:"left leave stable job career country moved move immigrant immigrated abroad begin again start starting over change changed new deixou deixaram deixar emprego carreira pais mudou mudaram mudar exterior recomecar recomecou recomeco novo nova",
     story:"I closed my shop at 48 and moved to a country where I didn't speak the language. For two years I was sure I'd been wrong." },
-  tomas: { name:"Tomás", how:1, style:"Asks more than he tells", open:"father dad parent parents children child kids raise raised family son daughter divorce alone single",
+  tomas: { name:"Tomás", lang:"es", he:true, how:1, style:"Asks more than he tells", open:"father dad parent parents children child kids raise raised family son daughter divorce alone single pai mae pais filho filha filhos crianca criancas criar familia divorcio sozinho",
     story:"I've studied how families talk for years. I still get it wrong at my own table, so I try not to lecture." },
-  ruth: { name:"Ruth", how:0, style:"Direct and warm", open:"old older age aging retired sick ill care caring caregiver grief loss lost death died mother faith religion believe god church",
+  ruth: { name:"Ruth", lang:"en", how:0, style:"Direct and warm", open:"old older age aging retired sick ill care caring caregiver grief loss lost death died mother faith religion believe god church velho idoso doente cuidar cuidou luto perda perdeu morte fe religiao deus igreja",
     story:"I looked after my mother for six years. People told me I was strong. I was mostly tired, and that taught me more." },
-  deji: { name:"Deji", how:2, style:"Thinks out loud, short messages", open:"money poor rich debt work business failed fail small town city friends lonely loneliness young school technology ai",
+  deji: { name:"Deji", lang:"en", he:true, how:2, style:"Thinks out loud, short messages", open:"money poor rich debt work business failed fail small town city friends lonely loneliness young school technology ai dinheiro pobre rico divida trabalho negocio cidade amigos solidao jovem escola tecnologia",
     story:"I haven't lived this or studied it. I just can't stop asking people about it, and the answers never match." }
 };
 const OPEN = [
@@ -20,21 +20,22 @@ const OPEN = [
 const GOALS = ["Learn","Debate","Create","Support"];
 const WANT = {Learn:"learn",Debate:"debate",Create:"create something",Support:"find support"};
 const OTHER = "Something else";
-const sentence = a => new Intl.ListFormat("en").format(a);
+const sentence = a => new Intl.ListFormat(S.lang).format(a);
 /* A card can mix several kinds of talk; OTHER carries the person's own words. */
 /* A long text is never kept; only a short theme the person approves. */
-const THEMES = [[/country|abroad|moved|immigra|city/i,"Started again in a new place"],[/job|career|work|business|compan/i,"Changed direction in work"],[/child|son|daughter|kids|parent|mother|father|family/i,"Family and care"],[/lost|loss|died|death|grie/i,"Living with loss"],[/god|faith|church|relig|spirit/i,"Faith and doubt"],[/sick|ill|health|hospital/i,"Health and limits"],[/wonder|curious|why/i,"Asking why"]];
-const theme = t => { const x = THEMES.find(([r]) => r.test(t)); return x ? x[1] : "Something that changed my view"; };
+const THEMES = [[/country|abroad|moved|immigra|city|país|exterior|mudei|imigr|cidade/i,"Started again in a new place"],[/job|career|work|business|compan|emprego|carreira|trabalh|negóci|empresa/i,"Changed direction in work"],[/child|son|daughter|kids|parent|mother|father|family|filh|mãe|família|criança|\bpais?\b/i,"Family and care"],[/lost|loss|died|death|grie|perd|morr|morte|luto/i,"Living with loss"],[/god|faith|church|relig|spirit|deus|\bfé\b|igreja|espír/i,"Faith and doubt"],[/sick|\bill|health|hospital|doen|saúde/i,"Health and limits"],[/wonder|curious|why|curios|por qu/i,"Asking why"]];
+const theme = t => { const x = THEMES.find(([r]) => r.test(t)); return L(x ? x[1] : "Something that changed my view"); };
 const kept = () => S.you.stories.map((s,i) => ({...s,i})).filter(s => s.k && s.use !== 2);
-const IDENT = /[\w.+-]+@[\w-]+\.\w|(\+?\d[\s().-]?){9,}|\b(my name is|my full name|i live (in|at|on)|i work (at|for)|my address)\b/i;
+const IDENT = /[\w.+-]+@[\w-]+\.\w|(\+?\d[\s().-]?){9,}|\b(my name is|my full name|i live (in|at|on)|i work (at|for)|my address|meu nome é|meu nome completo|eu? ?moro (em|na|no)|trabalho (na|no|em)|meu endereço)(?!\p{L})/iu;
 const arr = g => Array.isArray(g) ? g : g ? [g] : [];
-const kinds = c => arr(c.goal).map(g => g === OTHER ? (c.other || "").trim() || OTHER : g);
+const kinds = c => arr(c.goal).map(g => g === OTHER ? (c.other || "").trim() || OTHER : g).map(L);
 const HOW = ["Lived it","Studied it","Curious about it"];
 const CAME = ["Has lived it","Has studied it","Is curious about it"];
 const USE = ["Use for matching only","The guide may remind me of it","Don't use"];
 const BELIEFS = ["Most people can change if they want to","Family comes before personal plans","Some questions are better left alone"];
 
-const fresh = () => ({ draft:{what:"",premises:"",goal:[],other:"",result:"",who:"",how:[]}, mine:[], talks:[], ideas:[], n:1, invite:true,
+const deviceLang = () => (navigator.language || "en").toLowerCase().startsWith("pt") ? "pt" : "en";
+const fresh = () => ({ lang:deviceLang(), draft:{what:"",premises:"",goal:[],other:"",result:"",who:"",how:[]}, mine:[], talks:[], ideas:[], n:1, invite:true,
   you:{ nick:"", stories:[{t:"",use:0,how:0}], beliefs:["","",""], depth:"" } });
 let S = fresh();
 try { const x = JSON.parse(localStorage.getItem(KEY)); if (x && x.you){ S = Object.assign(fresh(), x); S.draft = {...fresh().draft, ...S.draft, goal:arr(S.draft.goal)}; S.talks.forEach(t => { delete t.done; delete t.closed; }); } } catch(e){}
@@ -51,11 +52,11 @@ const details = c => `<dl>
   ${c.premises?`<dt>What should we take as given?</dt><dd>${esc(c.premises)}</dd>`:""}
   ${kinds(c).length?`<dt>What kind of talk?</dt><dd>${esc(sentence(kinds(c)))}</dd>`:""}
   ${c.result?`<dt>What would you like to leave with?</dt><dd>${esc(c.result)}</dd>`:""}
-  ${c.who||(c.how||[]).length?`<dt>Who do you want to talk with?</dt><dd>${esc(c.who||"")}${(c.how||[]).length?`${c.who?"<br>":""}Ideally: ${c.how.map(i=>HOW[i].toLowerCase()).join(", or ")}`:""}</dd>`:""}</dl>`;
+  ${c.who||(c.how||[]).length?`<dt>Who do you want to talk with?</dt><dd>${esc(c.who||"")}${(c.how||[]).length?`${c.who?"<br>":""}Ideally: ${c.how.map(i=>L(HOW[i]).toLowerCase()).join(", or ")}`:""}</dd>`:""}</dl>`;
 
 /* "Who" is compared with profiles only, never with the subject. */
 function findPerson(who, how=[]){
-  const w = who.toLowerCase().match(/[a-z]{3,}/g) || [];
+  const w = who.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").match(/[a-z]{3,}/g) || [];
   let best = null, top = 0;
   for (const id in PEOPLE){
     const bag = PEOPLE[id].open.split(" ");
@@ -84,7 +85,7 @@ function start(){
   $("#f").onsubmit = e => { e.preventDefault(); if (!S.draft.what.trim()) return $("#what").focus(); go("#card"); };
 }
 
-const pushy = t => /\b(convince|persuade|prove|make (them|him|her|people) (see|agree|admit)|i'?m right|win)\b/i.test(t);
+const pushy = t => /\b(convince|persuade|prove|make (them|him|her|people) (see|agree|admit)|i'?m right|win|convencer|persuadir|provar|ganhar|fazer (ele|ela|eles|elas) (ver|concordar))\b/i.test(t);
 
 function card(){
   const d = S.draft;
@@ -118,10 +119,10 @@ function card(){
   on("[name=how]","change", () => { d.how = [...app.querySelectorAll("[name=how]:checked")].map(e => +e.value); save(); });
   $("#fill").onclick = () => {
     const q = d.what.toLowerCase();
-    if (!d.goal.length) d.goal = [/\b(should|better|wrong|right|worse)\b/.test(q) ? "Debate" : /\b(create|build|design|invent|make|could)\b/.test(q) ? "Create" : /\b(cope|grief|griev|alone|afraid|lonely)/.test(q) ? "Support" : "Learn"];
-    d.premises = d.premises || "We are all here to think, and nobody has to be the expert.";
-    d.result = d.result || {Learn:"Two or three things I hadn't considered.",Debate:"The strongest argument against what I think now.",Create:"One small thing to try this month.",Support:"To feel less alone with this."}[d.goal[0]] || "Something I didn't have when we started.";
-    d.who = d.who || "Anyone who has lived this, studied it or keeps wondering about it.";
+    if (!d.goal.length) d.goal = [/\b(should|better|wrong|right|worse|deve|deveria|devo|melhor|pior|certo|errado)\b/.test(q) ? "Debate" : /\b(create|build|design|invent|make|could|criar|construir|inventar|fazer|poderia)\b/.test(q) ? "Create" : /\b(cope|grief|griev|alone|afraid|lonely|lidar|luto|sozinh|medo|solid)/.test(q) ? "Support" : "Learn"];
+    d.premises = d.premises || L("We are all here to think, and nobody has to be the expert.");
+    d.result = d.result || L({Learn:"Two or three things I hadn't considered.",Debate:"The strongest argument against what I think now.",Create:"One small thing to try this month.",Support:"To feel less alone with this."}[d.goal[0]] || "Something I didn't have when we started.");
+    d.who = d.who || L("Anyone who has lived this, studied it or keeps wondering about it.");
     save(); card(); say("Draft added. Change anything that isn't true for you."); $("#premises").focus();
   };
   $("#f").onsubmit = e => { e.preventDefault(); if (!d.what.trim()) return $("#what").focus();
@@ -160,7 +161,8 @@ function matched(c, anim){
         <dt>What brings them to it</dt><dd>${CAME[p.how]}</dd>
         <dt>About what you take as given</dt><dd>${c.premises ? "Accepts it as a starting point." : "You left this open, and so do they."}</dd>
         <dt>Would like to leave with</dt><dd>A reason to look at my own answer again.</dd>
-        <dt>Style</dt><dd>${p.style}</dd></dl>
+        <dt>Style</dt><dd>${p.style}</dd>
+        ${p.lang === S.lang ? "" : `<dt>Language</dt><dd>Writes in ${LANGNAME[S.lang][p.lang]}. You'll read it in ${LANGNAME[S.lang][S.lang]}.</dd>`}</dl>
         <div class="row"><button class="btn" id="yes">Start talking</button><button class="btn quiet" id="no">Not this time</button></div>
         <p>If you pass, ${p.name} only sees that the card is no longer available.</p></div>
     </div></div>`;
@@ -186,7 +188,7 @@ function cards(theirs){
     <div class="row"><a class="btn" href="#join/o1">Read the card</a><button class="btn quiet" id="noinv">Not now</button></div></section>`:""}
     <section><h2>Recommended cards</h2><p>${kept().length ? "Chosen from what you bring." : `<a href="#you">Tell us what you bring</a>, and these will fit you better.`} Up to four people can take part in each.</p>
     ${list.length ? `<div class="grid">${list.map(o=>`<article class="paper half stack"><h3>${esc(o.what)}</h3>
-      <p class="by">${token(o.by)}${esc(PEOPLE[o.by].name)} wants to ${sentence(arr(o.goal).map(g=>WANT[g]))}</p>
+      <p class="by">${token(o.by)}${esc(PEOPLE[o.by].name)} wants to ${sentence(arr(o.goal).map(g=>L(WANT[g])))}</p>
       <dl><dt>Who they want to talk with</dt><dd>${esc(o.who)}</dd></dl>
       <a class="btn" href="#join/${o.id}">Read the card</a></article>`).join("")}</div>`
     : `<p style="margin-top:1.5rem">Nothing new for you right now. We'll keep looking.</p>`}</section>`
@@ -214,8 +216,8 @@ function join(id){
 
 function newTalk(c, who, own){
   const p = PEOPLE[who];
-  const t = { id:"t"+S.n++, who, own, what:c.what, premises:c.premises, goal:kinds(c), result:own?c.result:"", step:0, tip:0, msgs:[
-    {w:"all",t:"You can all reply whenever it suits you."},
+  const t = { id:"t"+S.n++, who, own, what:c.what, premises:c.premises, goal:arr(c.goal).map(g => g === OTHER ? (c.other||"").trim() || OTHER : g), result:own?c.result:"", step:0, tip:0, msgs:[
+    {w:"all",t:"You can all reply whenever it suits you, each in your own language."},
     {w:who,t: own ? "Hello. Your question stayed with me. What made it come up for you now?" : "Thank you for answering. "+p.story+" What comes to mind when you read my question?"}] };
   S.talks.unshift(t); return t;
 }
@@ -245,17 +247,26 @@ const conv = (href, what, first, second="") => `<li><a class="conv" href="${href
 
 function talks(){
   const waiting = S.mine.some(c => c.state === "open");
-  const last = t => { const m = t.msgs[t.msgs.length-1]; return m.w === "all" ? m.t : `${m.w === "me" ? "You" : PEOPLE[m.w].name}: ${m.t}`; };
+  const last = t => { const m = t.msgs[t.msgs.length-1]; return m.w === "all" ? L(m.t) : `${m.w === "me" ? L("You") : PEOPLE[m.w].name}: ${reading(m)}`; };
   app.innerHTML = `<h1>Conversations</h1>
-    ${S.talks.length ? `<ul class="convs" style="margin-top:1.6rem">${S.talks.map(t => conv("#talk/"+t.id, t.what, "", `<p class="with">${people(group(t))}<b>With ${names(t)}</b></p><p class="last" dir="auto">${esc(last(t))}</p>`)).join("")}</ul>`
+    ${S.talks.length ? `<ul class="convs" style="margin-top:1.6rem">${S.talks.map(t => conv("#talk/"+t.id, t.what, "", `<p class="with">${people(group(t))}<b>With ${names(t)}</b></p><p class="last" dir="auto" data-raw>${esc(last(t))}</p>`)).join("")}</ul>`
       : `<p class="lead" style="margin-top:1rem">No conversations yet. One begins when you and someone else start talking about a card.</p><p style="margin-top:1.2rem"><a class="btn" href="${waiting?"#cards":"#start"}">${waiting?"See your cards":"Write a card"}</a></p>`}`;
 }
 const bump = t => { S.talks = [t, ...S.talks.filter(x => x !== t)]; }; // latest activity first
 const group = t => [t.who, ...(t.more || (t.third ? [t.third] : []))];
-const names = t => new Intl.ListFormat("en").format(group(t).map(k => PEOPLE[k].name));
+const names = t => new Intl.ListFormat(S.lang).format(group(t).map(k => PEOPLE[k].name));
 
 /* A torn token per person, so people in a group are easy to tell apart. */
+/* Each person writes in their own language and reads in theirs. The original is always one tap away. */
+const reading = m => m.w === "me" || m.w === "all" ? m.t : said(m.t, S.lang, PEOPLE[m.w].he);
+const writing = m => said(m.t, PEOPLE[m.w].lang, PEOPLE[m.w].he);
 const token = k => k === "me" ? "" : `<span class="token ${k}" aria-hidden="true">${PEOPLE[k].name[0]}</span>`;
+function bubble(m, i){
+  if (m.w === "me") return `<p dir="auto" data-raw>${esc(m.t)}</p>`;
+  const from = PEOPLE[m.w].lang, orig = writing(m), mine = reading(m);
+  if (from === S.lang || orig === mine) return `<p dir="auto" data-raw>${esc(mine)}</p>`;
+  return `<p dir="auto" data-raw lang="${m.o ? from : S.lang}">${esc(m.o ? orig : mine)}</p><div class="from"><span>Translated from ${LANGNAME[S.lang][from]}.</span> <button type="button" class="link" data-orig="${i}">${m.o ? "See translation" : "See original"}</button></div>`;
+}
 const wide = matchMedia("(min-width:60rem)");
 const LEAVE = t => group(t).length > 1 ? "The others can keep talking. You won't see this conversation anymore." : "You won't see this conversation anymore." + (t.own ? " Your card goes back to looking for people." : "");
 
@@ -273,7 +284,7 @@ function talk(id){
     </div>
     <details class="about" ${wide.matches?"open":""}><summary>Card and options</summary><div class="aboutin"><dl>
       ${t.premises?`<dt>What we take as given</dt><dd>${esc(t.premises)}</dd>`:""}
-      ${arr(t.goal).length?`<dt>Kind of talk</dt><dd>${esc(sentence(arr(t.goal)))}</dd>`:""}
+      ${arr(t.goal).length?`<dt>Kind of talk</dt><dd>${esc(sentence(arr(t.goal).map(L)))}</dd>`:""}
       ${want?`<dt>What you'd like to leave with</dt><dd>${esc(want)}</dd>`:""}</dl>
       <div class="more">
         <button type="button" class="link" data-open="qbox">Make a new card from this</button>
@@ -284,7 +295,7 @@ function talk(id){
     <div class="log" id="log" tabindex="0" role="region" aria-label="Messages">
       <ul class="msgs">${t.msgs.map((m,i) => { const again = i && t.msgs[i-1].w === m.w;
         return m.w==="all" ? `<li class="all">${esc(m.t)}</li>` :
-        `<li class="${m.w==="me"?"me":""} ${again?"again":""}">${again?`<span class="sr">${m.w==="me"?"You":PEOPLE[m.w].name}</span>`:`<b>${token(m.w)}${m.w==="me"?esc(S.you.nick||"You"):PEOPLE[m.w].name}</b>`}<p dir="auto">${esc(m.t)}</p></li>`; }).join("")}</ul>
+        `<li class="${m.w==="me"?"me":""} ${again?"again":""}">${again?`<span class="sr">${m.w==="me"?"You":PEOPLE[m.w].name}</span>`:`<b>${token(m.w)}${m.w==="me"?esc(S.you.nick||"You"):PEOPLE[m.w].name}</b>`}${bubble(m,i)}</li>`; }).join("")}</ul>
       ${tip ? `<div class="tip"><b>The guide, only to you</b><p>${tip}</p>${t.step === 2 && !t.got ? `<div class="opts three">${["Yes","Partly","Not yet"].map(x=>`<label><input type="radio" name="got" value="${x}">${x}</label>`).join("")}</div>`:""}<button type="button" class="link" id="hide">Hide this</button></div>`:""}
     </div>
     <button type="button" class="jump" id="jump" hidden>Jump to latest</button>
@@ -302,8 +313,9 @@ function talk(id){
     if (IDENT.test(v) && !sure){ $("#ident").hidden = false; return $("#m").focus(); }
     t.msgs.push({w:"me",t:v}); const r = replies(t), from = group(t)[t.step % group(t).length]; t.step++; bump(t); save(); redraw(id, true); $("#m").focus({preventScroll:true});
     setTimeout(() => { if (!S.talks.includes(t)) return; t.msgs.push({w:from,t:r}); bump(t); save();
-      if (location.hash === "#talk/"+id){ redraw(id, false); say(PEOPLE[from].name+": "+r); } }, 1500); };
+      if (location.hash === "#talk/"+id){ redraw(id, false); say(PEOPLE[from].name+": "+said(r, S.lang, PEOPLE[from].he)); } }, 1500); };
   if (tip) $("#hide").onclick = () => { t.tip = t.step + 1; save(); redraw(id, false); $("#m").focus({preventScroll:true}); };
+  on("[data-orig]","click", e => { const i = e.target.dataset.orig, m = t.msgs[i]; m.o = !m.o; save(); redraw(id, false); const b = $(`[data-orig="${i}"]`); if (b) b.focus({preventScroll:true}); });
   on("[name=got]","change", e => { t.got = e.target.value; save(); redraw(id, false); say(AFTER[t.got]); });
   on("[data-open]","click", e => { const f = $("#"+e.target.dataset.open); f.hidden = !f.hidden; e.target.setAttribute("aria-expanded", !f.hidden); if (!f.hidden) $("textarea", f).focus(); });
   $("#qbox").onsubmit = e => { e.preventDefault(); const v = $("#openq").value.trim(); if (!v) return; S.draft = {...fresh().draft, what:v}; save(); go("#card"); };
@@ -388,7 +400,7 @@ function known(){
   $("#nick").oninput = e => { y.nick = e.target.value; save(); };
   on("[data-del]","click",e => { undoable(); rows[e.target.dataset.del](); save(); render(); say("Deleted. You can undo this."); app.focus({preventScroll:true}); });
   $("#wipe").onclick = () => { $("#all").innerHTML = `<p style="margin-bottom:.8rem">This deletes your themes, cards, conversations and ideas. It can't be undone.</p><div class="row"><button class="btn" id="sure">Delete everything</button><button class="btn quiet" id="keepit">Keep it</button></div>`;
-    $("#keepit").focus(); $("#keepit").onclick = () => known(); $("#sure").onclick = () => { S = fresh(); save(); undoBar.hidden = true; render(); say("Everything was deleted."); scrollTo(0,0); }; };
+    $("#keepit").focus(); $("#keepit").onclick = () => known(); $("#sure").onclick = () => { S = {...fresh(), lang:S.lang}; save(); undoBar.hidden = true; render(); say("Everything was deleted."); scrollTo(0,0); }; };
 }
 
 /* ---------- routing ---------- */
@@ -405,5 +417,12 @@ function render(){
   document.getElementById("count").textContent = n || "";
 }
 addEventListener("hashchange", () => { if (location.hash === "#app") return app.focus(); undoBar.hidden = true; render(); scrollTo(0,0); app.focus({preventScroll:true}); });
-document.getElementById("reset").onclick = () => { S = fresh(); save(); go("#start"); };
+document.getElementById("reset").onclick = () => { S = {...fresh(), lang:S.lang}; save(); go("#start"); };
+/* language */
+const pick = document.getElementById("lang");
+pick.innerHTML = Object.entries(LANGS).map(([k,v]) => `<option value="${k}" lang="${k}">${v}</option>`).join("");
+pick.value = S.lang;
+pick.onchange = () => { S.lang = pick.value; save(); setLang(); render(); };
+new MutationObserver(list => { for (const m of list) for (const n of m.addedNodes) localize(n); }).observe(document.body, {childList:true, subtree:true});
+setLang();
 render();

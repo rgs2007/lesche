@@ -1,0 +1,322 @@
+"use strict";
+/* Lesche mock: no server, no AI. Matching and replies are scripted here. */
+const KEY = "lesche-mock-1";
+const PEOPLE = {
+  ines: { name:"Inês", how:0, style:"Likes to go deep, replies slowly", open:"left leave stable job career country moved move immigrant immigrated abroad begin again start starting over change changed new",
+    story:"I closed my shop at 48 and moved to a country where I didn't speak the language. For two years I was sure I'd been wrong." },
+  tomas: { name:"Tomás", how:1, style:"Asks more than he tells", open:"father dad parent parents children child kids raise raised family son daughter divorce alone single",
+    story:"I've studied how families talk for years. I still get it wrong at my own table, so I try not to lecture." },
+  ruth: { name:"Ruth", how:0, style:"Direct and warm", open:"old older age aging retired sick ill care caring caregiver grief loss lost death died mother faith religion believe god church",
+    story:"I looked after my mother for six years. People told me I was strong. I was mostly tired, and that taught me more." },
+  deji: { name:"Deji", how:2, style:"Thinks out loud, short messages", open:"money poor rich debt work business failed fail small town city friends lonely loneliness young school technology ai",
+    story:"I haven't lived this or studied it. I just can't stop asking people about it, and the answers never match." }
+};
+const OPEN = [
+  { id:"o1", by:"ines", what:"Is it worth starting over at 50?", premises:"Money matters, but it isn't the main point.", goal:["Learn","Support"], result:"Two or three things to consider before deciding.", who:"People who left a stable life, or nearly did." },
+  { id:"o2", by:"tomas", what:"Should you let your children see you struggle?", premises:"We both want them to be all right.", goal:"Debate", result:"The best argument against what I do now.", who:"Anyone who has studied this, or remembers it as a child." },
+  { id:"o3", by:"ruth", what:"What do you say to someone who is grieving?", premises:"There is no perfect sentence.", goal:"Support", result:"To stop avoiding a friend.", who:"Anyone. You don't need to have lost someone." },
+  { id:"o4", by:"deji", what:"How could a street become a place where neighbors talk?", premises:"No budget, and nobody in charge.", goal:["Create","Learn"], result:"One small thing to try this month.", who:"Anyone curious about why some places feel close." }
+];
+const GOALS = ["Learn","Debate","Create","Support"];
+const WANT = {Learn:"learn",Debate:"debate",Create:"create something",Support:"find support"};
+const OTHER = "Something else";
+const sentence = a => new Intl.ListFormat("en").format(a);
+/* A card can mix several kinds of talk; OTHER carries the person's own words. */
+const arr = g => Array.isArray(g) ? g : g ? [g] : [];
+const kinds = c => arr(c.goal).map(g => g === OTHER ? (c.other || "").trim() || OTHER : g);
+const HOW = ["Lived it","Studied it","Curious about it"];
+const CAME = ["Has lived it","Has studied it","Is curious about it"];
+const USE = ["Use for matching only","The guide may remind me of it","Don't use"];
+const BELIEFS = ["Most people can change if they want to","Family comes before personal plans","Some questions are better left alone"];
+
+const fresh = () => ({ draft:{what:"",premises:"",goal:[],other:"",result:"",who:"",how:[]}, mine:[], talks:[], n:1, invite:true,
+  you:{ stories:[{t:"",use:0,how:0}], beliefs:["","",""], depth:"" } });
+let S = fresh();
+try { const x = JSON.parse(localStorage.getItem(KEY)); if (x && x.you){ S = Object.assign(fresh(), x); S.draft = {...fresh().draft, ...S.draft, goal:arr(S.draft.goal)}; } } catch(e){}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){} };
+
+const app = document.getElementById("app");
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const say = t => { document.getElementById("live").textContent = t; };
+const go = h => { if (location.hash === h) render(); else location.hash = h; };
+const $ = (q, el=app) => el.querySelector(q);
+const on = (q, ev, f) => app.querySelectorAll(q).forEach(e => e.addEventListener(ev, f));
+
+const details = c => `<dl>
+  ${c.premises?`<dt>What should we take as given?</dt><dd>${esc(c.premises)}</dd>`:""}
+  ${kinds(c).length?`<dt>What kind of talk?</dt><dd>${esc(sentence(kinds(c)))}</dd>`:""}
+  ${c.result?`<dt>What would you like to leave with?</dt><dd>${esc(c.result)}</dd>`:""}
+  ${c.who||(c.how||[]).length?`<dt>Who do you want to talk with?</dt><dd>${esc(c.who||"")}${(c.how||[]).length?`${c.who?"<br>":""}Ideally: ${c.how.map(i=>HOW[i].toLowerCase()).join(", or ")}`:""}</dd>`:""}</dl>`;
+
+/* "Who" is compared with profiles only, never with the subject. */
+function findPerson(who, how=[]){
+  const w = who.toLowerCase().match(/[a-z]{3,}/g) || [];
+  let best = null, top = 0;
+  for (const id in PEOPLE){
+    const bag = PEOPLE[id].open.split(" ");
+    const hit = w.filter(x => bag.includes(x)).length, s = hit + (how.includes(PEOPLE[id].how) ? .5 : 0);
+    if (s > top){ top = s; best = id; }
+  }
+  return best;
+}
+
+/* ---------- screens ---------- */
+function start(){
+  app.innerHTML = `
+  <div class="hero">
+    <div class="stack">
+      <h1>Bring a question. Think it through with other people.</h1>
+      <p class="lead">Write one card. We look for people who have lived it, studied it or are simply curious. One is enough to start, and up to four of you can talk.</p>
+      <a class="link" href="#cards">Or answer another person's card</a>
+    </div>
+    <form class="paper half stack" id="f">
+      <div><label for="what">What do you want to talk about?</label>
+      <textarea class="big" id="what" rows="3" maxlength="200" required placeholder="Is it worth starting over at 50?">${esc(S.draft.what)}</textarea></div>
+      <button class="btn">Continue the card</button>
+    </form>
+  </div>`;
+  $("#what").oninput = e => { S.draft.what = e.target.value; save(); };
+  $("#f").onsubmit = e => { e.preventDefault(); if (!S.draft.what.trim()) return $("#what").focus(); go("#card"); };
+}
+
+const pushy = t => /\b(convince|persuade|prove|make (them|him|her|people) (see|agree|admit)|i'?m right|win)\b/i.test(t);
+
+function card(){
+  const d = S.draft;
+  app.innerHTML = `<form class="narrow stack" id="f">
+    <h1>Your card</h1>
+    <p class="lead">Only the first question is required.</p>
+    <div class="paper half stack">
+      <div><label for="what">What do you want to talk about?</label>
+        <textarea class="big" id="what" rows="2" maxlength="200" required>${esc(d.what)}</textarea></div>
+      <button type="button" class="link" id="fill">Draft the rest for me</button>
+      <div><label for="premises">What should we take as given?</label>
+        <textarea id="premises" rows="2" maxlength="300" placeholder="Money matters, but it isn't the main point.">${esc(d.premises)}</textarea></div>
+      <fieldset class="pick"><legend>What kind of talk?</legend><p class="hint">Choose as many as you like.</p><div class="opts">
+        ${[...GOALS,OTHER].map(g=>`<label ${g===OTHER?'class="wide"':""}><input type="checkbox" name="goal" value="${g}" ${d.goal.includes(g)?"checked":""}>${g}</label>`).join("")}</div>
+        <div id="otherbox" style="margin-top:.7rem" ${d.goal.includes(OTHER)?"":"hidden"}><label for="other">What kind, in your words?</label><input type="text" id="other" maxlength="60" placeholder="Tell stories" value="${esc(d.other)}"></div></fieldset>
+      <div><label for="result">What would you like to leave with?</label>
+        <textarea id="result" rows="2" maxlength="300" placeholder="Two or three things to consider before deciding.">${esc(d.result)}</textarea>
+        <p class="warn" id="warn" hidden>This depends on changing the other person. Try something you could leave with either way, such as “understand why people disagree with me”.</p></div>
+      <div><label for="who">Who do you want to talk with?</label>
+        <p class="hint">They may have lived it, studied it or just be curious. Leave this empty for anyone.</p>
+        <textarea id="who" rows="2" maxlength="300" placeholder="People who left a stable life, or wonder about it.">${esc(d.who)}</textarea>
+        <fieldset class="pick" style="margin-top:.6rem"><legend class="sr">What should bring them to it?</legend><div class="opts three">
+        ${HOW.map((h,i)=>`<label><input type="checkbox" name="how" value="${i}" ${(d.how||[]).includes(i)?"checked":""}>${h}</label>`).join("")}</div></fieldset></div>
+      <button class="btn">Find people</button>
+    </div></form>`;
+  const warn = () => { $("#warn").hidden = !pushy(d.result); };
+  ["what","premises","result","who"].forEach(k => $("#"+k).oninput = e => { d[k] = e.target.value; save(); warn(); });
+  on("[name=goal]","change", e => { d.goal = [...app.querySelectorAll("[name=goal]:checked")].map(x => x.value);
+    $("#otherbox").hidden = !d.goal.includes(OTHER); if (e.target.value === OTHER && e.target.checked) $("#other").focus(); save(); });
+  $("#other").oninput = e => { d.other = e.target.value; save(); };
+  on("[name=how]","change", () => { d.how = [...app.querySelectorAll("[name=how]:checked")].map(e => +e.value); save(); });
+  $("#fill").onclick = () => {
+    const q = d.what.toLowerCase();
+    if (!d.goal.length) d.goal = [/\b(should|better|wrong|right|worse)\b/.test(q) ? "Debate" : /\b(create|build|design|invent|make|could)\b/.test(q) ? "Create" : /\b(cope|grief|griev|alone|afraid|lonely)/.test(q) ? "Support" : "Learn"];
+    d.premises = d.premises || "We are all here to think, and nobody has to be the expert.";
+    d.result = d.result || {Learn:"Two or three things I hadn't considered.",Debate:"The strongest argument against what I think now.",Create:"One small thing to try this month.",Support:"To feel less alone with this."}[d.goal[0]] || "Something I didn't have when we started.";
+    d.who = d.who || "Anyone who has lived this, studied it or keeps wondering about it.";
+    save(); card(); say("Draft added. Change anything that isn't true for you."); $("#premises").focus();
+  };
+  $("#f").onsubmit = e => { e.preventDefault(); if (!d.what.trim()) return $("#what").focus();
+    const id = "m" + S.n++; S.mine.push({ id, ...d, state:"open", first:findPerson(d.who, d.how) });
+    S.draft = fresh().draft; save(); go("#wait/" + id); };
+  warn();
+}
+
+let timer;
+function wait(id){
+  const c = S.mine.find(x => x.id === id); if (!c) return go("#start");
+  if (c.state === "talking") return go("#talk/" + c.talk);
+  if (c.match) return matched(c);
+  const quick = !!c.first;
+  app.innerHTML = `<div class="narrow stack">
+    <h1>${quick ? "Looking for people" : "Nobody fits yet"}</h1>
+    <p class="lead">${quick ? "You can start as soon as one person fits. Others can join later." : "Your card stays open. You can leave, and we'll tell you when the first person fits. Each day we look a little wider."}</p>
+    <div class="paper half"><p class="what">${esc(c.what)}</p>${details(c)}</div>
+    ${quick ? "" : `<div class="row"><button class="btn" id="skip">Skip ahead two days</button><a class="btn quiet" href="#cards">Answer a card while you wait</a></div>`}
+    <button class="link" id="close">Close this card</button></div>`;
+  const find = (p, wide) => { c.match = p; c.wide = wide; save(); if (location.hash === "#wait/" + id) matched(c, true); };
+  if (quick) timer = setTimeout(() => find(c.first, false), 2200);
+  else $("#skip").onclick = () => find(["ruth","deji","ines","tomas"][S.n % 4], true);
+  $("#close").onclick = () => { S.mine = S.mine.filter(x => x !== c); save(); go("#talks"); };
+}
+
+function matched(c, anim){
+  clearTimeout(timer);
+  const p = PEOPLE[c.match];
+  app.innerHTML = `<div class="narrow stack">
+    <h1>${p.name} fits your card</h1>
+    <p class="lead">${c.wide ? "Not an exact fit for who you described, but open to your question. You can start now, and up to two more people can join later." : "They fit who you described. You can start now, and up to two more people can join later."}</p>
+    <div class="${anim?"joining":""}">
+      <div class="paper half"><p class="what">${esc(c.what)}</p>${details(c)}</div>
+      <div class="other stack"><h2>${p.name}</h2><dl>
+        <dt>What brings them to it</dt><dd>${CAME[p.how]}</dd>
+        <dt>About what you take as given</dt><dd>${c.premises ? "Accepts it as a starting point." : "You left this open, and so do they."}</dd>
+        <dt>Would like to leave with</dt><dd>A reason to look at my own answer again.</dd>
+        <dt>Style</dt><dd>${p.style}</dd></dl>
+        <div class="row"><button class="btn" id="yes">Start talking</button><button class="btn quiet" id="no">Not this time</button></div>
+        <p>If you pass, ${p.name} only sees that the card is no longer available.</p></div>
+    </div></div>`;
+  if (anim) say(p.name + " fits your card.");
+  $("#yes").onclick = () => { const t = newTalk(c, c.match, true); c.state = "talking"; c.talk = t.id; save(); go("#talk/" + t.id); };
+  $("#no").onclick = () => { c.match = null; c.first = null; save(); wait(c.id); };
+}
+
+function cards(){
+  const taken = S.talks.map(t => t.from);
+  const list = OPEN.filter(o => !taken.includes(o.id));
+  app.innerHTML = `
+  ${S.invite && !taken.includes("o1") ? `<section class="stack"><h1>Someone would like to talk with you</h1>
+    <p class="lead">We never say which part of your profile made you a fit.</p>
+    <div class="row"><a class="btn" href="#join/o1">Read the card</a><button class="btn quiet" id="noinv">Not now</button></div></section>`:""}
+  <section><h1>Open cards</h1><p class="lead">One person is enough to start each of these. Up to four can take part.</p>
+    ${list.length ? `<div class="grid">${list.map(o=>`<article class="paper half stack"><h2>${esc(o.what)}</h2>
+      <p>${esc(PEOPLE[o.by].name)} wants to ${sentence(arr(o.goal).map(g=>WANT[g]))}. ${esc(o.who)}</p>
+      <a class="btn" href="#join/${o.id}">Read the card</a></article>`).join("")}</div>`
+    : `<p style="margin-top:1.5rem">You've answered every card here. <a href="#start">Write your own</a>.</p>`}</section>`;
+  const b = $("#noinv"); if (b) b.onclick = () => { S.invite = false; save(); cards(); };
+}
+
+function join(id){
+  const o = OPEN.find(x => x.id === id); if (!o) return go("#cards");
+  const name = PEOPLE[o.by].name;
+  app.innerHTML = `<div class="narrow stack"><h1>${name}'s card</h1>
+    <div><div class="paper half"><p class="what">${esc(o.what)}</p>${details(o)}</div>
+    <form class="other stack" id="f"><h2>Your half</h2>
+      <fieldset class="pick"><legend>“${esc(o.premises)}” Can you start from there?</legend>
+        <div class="opts" style="color:var(--ink)"><label><input type="radio" name="p" value="accept" checked>Yes</label><label><input type="radio" name="p" value="question">I'd question it</label></div></fieldset>
+      <fieldset class="pick"><legend>What brings you to it?</legend><div class="opts three" style="color:var(--ink)">
+        ${HOW.map((h,i)=>`<label><input type="checkbox" name="mine" value="${i}">${h}</label>`).join("")}</div></fieldset>
+      <div><label for="r">What would you like to leave with?</label><input type="text" id="r" maxlength="200"></div>
+      <div class="row"><button class="btn">Start talking</button><a class="btn quiet" href="#cards">Not for me</a></div></form></div></div>`;
+  $("#f").onsubmit = e => { e.preventDefault();
+    const t = newTalk(o, o.by, false); t.from = o.id; t.myResult = $("#r").value.trim();
+    if ($("[name=p]:checked").value === "question") t.msgs.push({w:"all",t:`You'd like to question what the card takes as given. ${name} is open to that.`});
+    S.invite = S.invite && o.id !== "o1"; save(); go("#talk/" + t.id); };
+}
+
+function newTalk(c, who, own){
+  const p = PEOPLE[who];
+  const t = { id:"t"+S.n++, who, own, what:c.what, premises:c.premises, goal:kinds(c), result:own?c.result:"", step:0, tip:0, msgs:[
+    {w:"all",t:"You can both reply whenever it suits you."},
+    {w:who,t: own ? "Hello. Your question stayed with me. What made it come up for you now?" : "Thank you for answering. "+p.story+" What comes to mind when you read my question?"}] };
+  S.talks.unshift(t); return t;
+}
+
+const TIPS = [
+  "Is there something you've lived, learned or wondered about that they may not know? A short example often helps more than an opinion.",
+  "Before you answer, try saying back what you heard in one sentence.",
+  "You've both been on this for a while. Is it getting closer to what you wanted to leave with?"
+];
+function replies(t){
+  const last = [...t.msgs].reverse().find(m => m.w === "me").t.replace(/\s+/g," ");
+  const cut = last.length > 90 ? last.slice(0, 90).replace(/\s\S*$/,"") + "…" : last;
+  const p = PEOPLE[t.who];
+  return [
+    `Let me say it back, and correct me if I'm wrong: “${cut}”\n\n` + (t.own ? p.story : "I hadn't looked at it from there."),
+    "I don't fully agree, and I like that. For me it was the opposite: I only understood what I wanted after I stopped trying to be sure. What would have to be true for you to change your mind?",
+    "That's a better question than the one we started with. I need to think about it.",
+    "I'm still thinking about this one. I'm glad you answered."
+  ][Math.min(t.step, 3)];
+}
+
+function talks(){
+  const open = S.mine.filter(c => c.state === "open");
+  app.innerHTML = `<div class="narrow"><h1>Conversations</h1><div style="margin-top:1.5rem">
+    ${open.map(c=>`<a class="item" href="#wait/${c.id}"><p class="what">${esc(c.what)}</p><span>${c.match?PEOPLE[c.match].name+" fits your card":"Open, looking for people"}</span></a>`).join("")}
+    ${S.talks.map(t=>`<a class="item" href="#${t.done?"end":"talk"}/${t.id}"><p class="what">${esc(t.what)}</p><span>With ${names(t)}${t.done?", finished":""}</span></a>`).join("")}
+    ${open.length+S.talks.length?"":`<p class="lead">Nothing here yet. A conversation begins with a card.</p><p style="margin-top:1.2rem"><a class="btn" href="#start">Write a card</a></p>`}
+  </div></div>`;
+}
+const group = t => [t.who, ...(t.more || (t.third ? [t.third] : []))];
+const names = t => new Intl.ListFormat("en").format(group(t).map(k => PEOPLE[k].name));
+
+function talk(id){
+  const t = S.talks.find(x => x.id === id); if (!t) return go("#talks");
+  if (t.done) return end(id);
+  const p = PEOPLE[t.who], tip = t.tip < t.step + 1 && TIPS[t.step];
+  app.innerHTML = `<div class="narrow paper talk">
+    <div class="talktop"><p class="what">${esc(t.what)}</p><p class="hint">With ${names(t)}. ${arr(t.goal).length?`Kind of talk: ${esc(sentence(arr(t.goal)))}. `:""}${group(t).length+1} of up to 4 people.</p></div>
+    <ul class="msgs">${t.msgs.map(m => m.w==="all" ? `<li class="all">${esc(m.t)}</li>` :
+      `<li class="${m.w==="me"?"me":""}"><b>${m.w==="me"?"You":PEOPLE[m.w].name}</b><p>${esc(m.t)}</p></li>`).join("")}</ul>
+    ${tip ? `<div class="tip"><b>The guide, only to you</b><p>${tip}</p><button class="link" id="hide">Hide this</button></div>`:""}
+    <form id="f"><label for="m">Your reply</label><textarea id="m" rows="3" maxlength="1500" required></textarea>
+      <div class="row" style="margin-top:.7rem"><button class="btn">Send</button><button type="button" class="btn quiet" id="fin">Finish</button></div></form>
+    <div class="row">${t.step>=1 && group(t).length<3 ? `<button class="link" id="third">Let another person join</button>`:""}
+      <button class="link" id="leave">Leave this conversation</button></div></div>`;
+  $("#f").onsubmit = e => { e.preventDefault(); const v = $("#m").value.trim(); if (!v) return;
+    t.msgs.push({w:"me",t:v}); const r = replies(t), from = group(t)[t.step % group(t).length]; t.step++; save(); talk(id); $("#m").focus({preventScroll:true});
+    setTimeout(() => { if (!S.talks.includes(t) || t.done) return; t.msgs.push({w:from,t:r}); save();
+      if (location.hash === "#talk/"+id){ const v2 = $("#m").value, f = document.activeElement === $("#m"); talk(id); $("#m").value = v2; if (f) $("#m").focus({preventScroll:true}); say(PEOPLE[from].name+": "+r); lastMsg(); } }, 1500);
+    lastMsg(); };
+  if (tip) $("#hide").onclick = () => { t.tip = t.step + 1; save(); talk(id); };
+  $("#fin").onclick = () => { t.done = true; save(); go("#end/"+id); };
+  $("#leave").onclick = () => { S.talks = S.talks.filter(x => x !== t);
+    const c = S.mine.find(x => x.talk === t.id); if (c){ c.state="open"; c.match=null; c.first=null; c.talk=null; }
+    save(); go(c ? "#wait/"+c.id : "#talks"); };
+  if ($("#third")) $("#third").onclick = () => { const g = group(t), who = names(t), k = Object.keys(PEOPLE).find(x => !g.includes(x)), n = PEOPLE[k].name;
+    t.more = [...g.slice(1), k];
+    t.msgs.push({w:"all",t:`${who} agreed too, so ${n} joined.`},{w:k,t: g.length === 1 ? "Hello, both. I've read the card. I'll listen first, and come in when I have something to add." : "Hello, everyone. I'm glad there was room for one more. Which part are you stuck on?"}); save(); talk(id); lastMsg(); };
+}
+const lastMsg = () => { const l = $(".msgs li:last-child"); if (l) l.scrollIntoView({block:"center"}); };
+
+function end(id){
+  const t = S.talks.find(x => x.id === id); if (!t) return go("#talks");
+  if (!Array.isArray(t.again)) t.again = t.again === "Yes" ? [t.who] : [];
+  const want = t.own ? t.result : t.myResult;
+  if (t.closed){
+    app.innerHTML = `<div class="narrow stack"><h1>${t.again.length ? `You and ${new Intl.ListFormat("en").format(t.again.map(k=>PEOPLE[k].name))} want to talk again` : "This conversation is closed"}</h1>
+      <p class="lead">${t.again.length ? "Bring a new question, or invite someone new along." : "Your answers stay private."}</p>
+      ${t.line?`<div class="paper half stack"><p class="hint">Still open</p><p class="what">${esc(t.line)}</p><button class="btn" id="next">Make this a new card</button></div>`:""}
+      <a class="btn ${t.line?"quiet":""}" href="#start">Write a card</a></div>`;
+    if (t.line) $("#next").onclick = () => { S.draft = {...fresh().draft, what:t.line}; save(); go("#card"); };
+    return;
+  }
+  app.innerHTML = `<form class="narrow stack" id="f"><h1>Before you go</h1><p class="lead">You can skip any of these.</p>
+    <div class="paper half stack">
+      <fieldset class="pick"><legend>${want?`You wanted: “${esc(want)}” Did you get it?`:"Did you get what you came for?"}</legend><div class="opts">
+        ${["Yes","Partly","No","Something else"].map(x=>`<label><input type="radio" name="got" value="${x}">${x}</label>`).join("")}</div></fieldset>
+      <div><label for="line">What question is still open?</label><p class="hint">It can become your next card.</p><textarea id="line" rows="2" maxlength="200"></textarea></div>
+      <fieldset class="pick"><legend>Who would you talk with again?</legend><p class="hint">They only find out if they choose you too.</p><div class="opts">
+        ${group(t).map(k=>`<label><input type="checkbox" name="again" value="${k}">${PEOPLE[k].name}</label>`).join("")}</div></fieldset>
+      <button class="btn">Close the conversation</button></div></form>`;
+  $("#f").onsubmit = e => { e.preventDefault(); const v = n => ($(`[name=${n}]:checked`)||{}).value || "";
+    t.got = v("got"); t.again = [...app.querySelectorAll("[name=again]:checked")].map(e => e.value); t.line = $("#line").value.trim(); t.closed = true; save(); render(); };
+}
+
+function you(){
+  const y = S.you, Q = ["What has changed how you see things?","What do you understand that others often get wrong?","What can't you stop wondering about?"];
+  app.innerHTML = `<div class="narrow stack"><h1>What you bring</h1>
+    <p class="lead">Things you've lived, studied or are curious about. None counts more than another, and this isn't a résumé. Only you ever tell these to anyone.</p>
+    <div class="paper half stack">
+      ${y.stories.map((s,i)=>`<div class="${i?"story":""}"><label for="s${i}">${Q[Math.min(i,2)]}</label><textarea id="s${i}" data-s="${i}" rows="3" maxlength="600">${esc(s.t)}</textarea>
+        <label for="h${i}" class="sr">How do you know it?</label><select id="h${i}" data-h="${i}">${HOW.map((u,k)=>`<option value="${k}" ${(s.how||0)===k?"selected":""}>${u}</option>`).join("")}</select>
+        <label for="u${i}" class="sr">How may we use this?</label><select id="u${i}" data-u="${i}">${USE.map((u,k)=>`<option value="${k}" ${s.use===k?"selected":""}>${u}</option>`).join("")}</select></div>`).join("")}
+      ${y.stories.length<5?`<button class="link" id="more">Add another</button>`:""}
+      <div class="story stack"><h2>What you tend to believe</h2><p class="hint">Private. We look for people who differ a little, not completely.</p>
+      ${BELIEFS.map((b,i)=>`<fieldset class="pick"><legend>${b}</legend><div class="opts">${["Agree","Disagree"].map(a=>`<label><input type="radio" name="b${i}" value="${a}" ${y.beliefs[i]===a?"checked":""}>${a}</label>`).join("")}</div></fieldset>`).join("")}</div>
+      <p class="hint">Saved in this browser as you type.</p>
+    </div></div>`;
+  on("[data-s]","input",e=>{ y.stories[e.target.dataset.s].t = e.target.value; save(); });
+  on("[data-h]","change",e=>{ y.stories[e.target.dataset.h].how = +e.target.value; save(); });
+  on("[data-u]","change",e=>{ y.stories[e.target.dataset.u].use = +e.target.value; save(); });
+  BELIEFS.forEach((_,i)=>on(`[name=b${i}]`,"change",e=>{ y.beliefs[i]=e.target.value; save(); }));
+  if ($("#more")) $("#more").onclick = () => { y.stories.push({t:"",use:0,how:0}); save(); you(); $(`#s${y.stories.length-1}`).focus(); };
+}
+
+/* ---------- routing ---------- */
+const R = {start,card,wait,cards,join,talks,talk,end,you};
+function render(){
+  clearTimeout(timer);
+  const [name,id] = (location.hash.slice(1) || "start").split("/");
+  (R[name] || start)(id);
+  const tab = {cards:"cards",join:"cards",talks:"talks",talk:"talks",wait:"talks",end:"talks",you:"you"}[name];
+  document.querySelectorAll("nav a").forEach(a => a.hash === "#"+tab ? a.setAttribute("aria-current","page") : a.removeAttribute("aria-current"));
+  const n = S.talks.filter(t=>!t.done).length + S.mine.filter(c=>c.state==="open").length;
+  document.getElementById("count").textContent = n || "";
+}
+addEventListener("hashchange", () => { render(); scrollTo(0,0); app.focus({preventScroll:true}); });
+document.getElementById("reset").onclick = () => { S = fresh(); save(); go("#start"); };
+render();

@@ -1,2 +1,22 @@
-# lesche
-purposeful group chat app
+# Lesche (mock)
+
+A clickable mock of an idea: small conversations that start from a **question card**.
+One other person is enough to start, and up to four people can take part.
+"Lesche" was a public hall for conversation in ancient Greece. It is a working name.
+
+The card asks:
+
+1. What do you want to talk about? (the only required answer)
+2. What should we take as given?
+3. What kind of talk: learn, debate, create, support or something else? Choose as many as you like.
+4. What would you like to leave with?
+5. Who do you want to talk with? They may have lived it, studied it, or simply be curious.
+
+**This is only a mock.** There is no server and no AI. The people and replies are invented, matching is a simple word comparison, and what you type stays in your browser.
+
+## Files
+
+- `index.html`, `style.css`, `app.js`: plain HTML, CSS and JavaScript, no build step
+- `fonts/`: GFS Neohellenic and Commissioner, both under the SIL Open Font License
+
+To run it, open `index.html` in a browser. On GitHub: Settings > Pages > Deploy from a branch > `main` / root.

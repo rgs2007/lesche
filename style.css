@@ -1,0 +1,89 @@
+@font-face{font-family:Neohellenic;src:url(fonts/gfs-neohellenic-latin-400-normal.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:Neohellenic;src:url(fonts/gfs-neohellenic-latin-700-normal.woff2) format("woff2");font-weight:700;font-display:swap}
+@font-face{font-family:Commissioner;src:url(fonts/commissioner-latin-wght-normal.woff2) format("woff2");font-weight:100 900;font-display:swap}
+:root{--blue:#2347A0;--deep:#17316F;--ink:#14204A;--paper:#FCFDFF;--mist:#E4EAF8;--ochre:#F7C843;--soft:#51608F;--red:#A3262A;
+ --head:Neohellenic,"Gill Sans",Optima,sans-serif;--body:Commissioner,"Segoe UI",system-ui,sans-serif}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--blue);color:#fff;font:400 1rem/1.55 var(--body);min-height:100vh}
+h1,h2,h3,.what{font-family:var(--head);font-weight:700;line-height:1.12;margin:0;word-spacing:-.14em;text-wrap:balance}
+h1{font-size:clamp(2.3rem,9vw,3.9rem);letter-spacing:-.01em}
+h2{font-size:1.75rem}
+p{margin:0}
+a{color:inherit}
+button,input,textarea,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--ochre);outline-offset:3px}
+.paper :focus-visible{outline-color:var(--blue)}
+main:focus{outline:none}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.demo{background:var(--deep);font-size:.85rem;padding:.55rem 1.1rem;line-height:1.4}
+.demo button{background:none;border:0;padding:.2rem;text-decoration:underline;cursor:pointer}
+header{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:.2rem 1.5rem;max-width:68rem;margin:auto;padding:1rem 1.1rem}
+.brand{font:700 1.6rem var(--head);text-decoration:none}
+nav{display:flex;gap:1.05rem}
+nav a{text-decoration:none;padding:.5rem 0;border-bottom:2px solid transparent;font-size:.96rem}
+nav a[aria-current]{border-color:var(--ochre)}
+#count:not(:empty){background:var(--ochre);color:var(--ink);border-radius:1rem;padding:0 .45rem;margin-left:.35rem;font-weight:650;font-size:.82rem}
+main{max-width:68rem;margin:auto;padding:1rem 1.1rem 5rem}
+.narrow{max-width:40rem;margin:auto}
+.stack>*+*{margin-top:1.1rem}
+.lead{font-size:1.1rem;max-width:36rem}
+
+/* The card: a token broken in two. Its lower edge waits for the matching half. */
+.paper{background:var(--paper);color:var(--ink)}
+.half{padding:1.5rem 1.35rem 3.2rem;clip-path:polygon(0 0,100% 0,100% calc(100% - 12px),89% calc(100% - 28px),77% calc(100% - 5px),66% calc(100% - 22px),53% calc(100% - 2px),43% calc(100% - 26px),30% calc(100% - 8px),18% calc(100% - 30px),8% calc(100% - 6px),0 calc(100% - 18px))}
+.other{background:var(--ochre);color:var(--ink);margin-top:-32px!important;padding:3.6rem 1.35rem 1.5rem;clip-path:polygon(0 14px,8% 26px,18% 2px,30% 24px,43% 6px,53% 30px,66% 10px,77% 27px,89% 4px,100% 20px,100% 100%,0 100%)}
+.joining .other{animation:join .7s cubic-bezier(.2,.8,.25,1) both}
+@keyframes join{from{transform:translateY(70px);opacity:0}}
+.hero{display:grid;gap:2rem;padding-top:1rem}
+@media(min-width:56rem){.hero{grid-template-columns:1fr 1.05fr;align-items:center;gap:3.5rem;padding-top:3rem}}
+.what{font-size:1.65rem;overflow-wrap:anywhere}
+label,.q{display:block;font-weight:600;line-height:1.35}
+.hint{font-size:.9rem;color:var(--soft);font-weight:400}
+textarea,input[type=text],select{width:100%;margin-top:.4rem;padding:.7rem .8rem;background:var(--mist);border:0;border-bottom:2px solid var(--blue);border-radius:0;font-size:1rem;line-height:1.45;resize:vertical}
+textarea::placeholder,input::placeholder{color:#5A688F;opacity:1}
+textarea.big{font:700 1.5rem/1.2 var(--head);word-spacing:-.14em}
+.btn{display:inline-block;border:0;cursor:pointer;background:var(--ochre);color:var(--ink);font-weight:650;padding:.8rem 1.25rem;border-radius:3px;text-decoration:none;min-height:44px}
+.paper .btn{background:var(--blue);color:#fff}
+.other .btn{background:var(--ink);color:#fff}
+.btn.quiet{background:transparent;color:inherit;box-shadow:inset 0 0 0 1.5px currentColor}
+.btn:hover{filter:brightness(1.08)}
+.link{background:none;border:0;padding:.6rem 0;cursor:pointer;text-decoration:underline;text-underline-offset:3px;text-align:left}
+.row{display:flex;flex-wrap:wrap;gap:.7rem;align-items:center}
+.pick{border:0;padding:0;margin:0}
+.pick legend{font-weight:600;padding:0}
+.stack>.hint+.pick{margin-top:1.1rem}
+.stack>.pick+.pick,.stack>div+.pick,.stack>.pick+div{margin-top:1.4rem}
+.opts{display:grid;grid-template-columns:repeat(2,1fr);gap:.5rem;margin-top:.5rem}
+.opts .wide{grid-column:1/-1}
+.three{grid-template-columns:repeat(3,1fr)}
+.three label{font-size:.93rem;line-height:1.3;display:flex;align-items:center}
+.opts label{position:relative;cursor:pointer;background:var(--mist);padding:.65rem .8rem;font-weight:500}
+.opts input{position:absolute;opacity:0}
+.opts label:has(:checked){background:var(--blue);color:#fff}
+.opts label:has(:focus-visible){outline:3px solid var(--ink);outline-offset:2px}
+.warn{color:var(--red);font-size:.93rem;margin-top:.4rem}
+dl{margin:0}dt{font-size:.9rem;color:var(--soft);margin-top:.9rem}dd{margin:.05rem 0 0;overflow-wrap:anywhere}
+.other dt{color:#4d3f0c}
+.grid{display:grid;gap:1.6rem;margin-top:1.8rem;align-items:start}
+@media(min-width:46rem){.grid{grid-template-columns:1fr 1fr}}
+section+section{margin-top:3.5rem}
+.item{display:block;padding:1.1rem 0;border-top:1px solid #7b93d3;text-decoration:none}
+.item .what{font-size:1.35rem}
+.item span{color:#D8E1F8;font-size:.95rem}
+
+.talk{display:grid;gap:1.2rem;padding:1.3rem 1.1rem}
+.talktop{padding-bottom:1rem;border-bottom:1px solid #c7d1ea}
+.talktop .what{font-size:1.4rem}
+.msgs{display:grid;gap:1rem;list-style:none;margin:0;padding:0}
+.msgs li{max-width:85%;overflow-wrap:anywhere;white-space:pre-line}
+.msgs b{display:block;font-size:.86rem;font-weight:600;color:var(--soft)}
+.msgs p{background:var(--mist);padding:.7rem .9rem}
+.msgs .me{justify-self:end}.msgs .me p{background:var(--blue);color:#fff}
+.msgs .all{max-width:100%;justify-self:center;text-align:center;font-size:.92rem;color:var(--soft)}
+.tip{background:var(--ochre);color:var(--ink);padding:.85rem 1rem}
+.tip b{font-size:.88rem}
+.tip .link{padding-bottom:0}
+.story{border-top:1px solid #c7d1ea;padding-top:1rem}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;scroll-behavior:auto!important}}

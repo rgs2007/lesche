@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Lesche: start with a question</title>
 <meta name="claude:search" content="Lesche, a clickable mock of a conversation-matching app. A person writes a question card, gets matched with an invented person, chats, and closes with an open question. White torn cards join yellow halves on a blue ground.">
 <meta name="description" content="A clickable mock. Write a question card and find someone to talk it through with.">
@@ -11,7 +11,8 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<p class="demo">Demo. The people and replies are invented, and nothing you type leaves this browser. <button id="reset" type="button">Start over</button></p>
+<a class="skip" href="#app">Skip to the page</a>
+<p class="demo"><span>Demo. The people and replies are invented<span class="more">, and nothing you type leaves this browser</span>.</span> <button id="reset" type="button">Start over</button></p>
 <header>
   <a class="brand" href="#start">Lesche</a>
   <nav aria-label="Main">
@@ -21,6 +22,7 @@
   </nav>
 </header>
 <main id="app" tabindex="-1"></main>
+<div id="undo" class="undo" hidden><span>Deleted.</span><button type="button" class="link" id="undobtn">Undo</button></div>
 <p id="live" class="sr" aria-live="polite"></p>
 <script src="app.js"></script>
 </body>

@@ -230,18 +230,22 @@ function replies(t){
   ][Math.min(t.step, 3)];
 }
 
-function talks(){
-  const open = S.mine.filter(c => c.state === "open");
+/* The shape of a card shows where it stands: half a card is waiting, two halves are together, a whole pale card is finished. */
+function talks(old){
+  const open = S.mine.filter(c => c.state === "open"), done = S.talks.filter(t => t.done), now = S.talks.filter(t => !t.done);
   const last = t => { const m = t.msgs[t.msgs.length-1]; return m.w === "all" ? m.t : `${m.w === "me" ? "You" : PEOPLE[m.w].name}: ${m.t}`; };
-  const part = (title, items) => items.length ? `<section class="part"><h2>${title}</h2>${items.join("")}</section>` : "";
-  const row = (href, what, sub, keys=[], line="") => `<a class="item" href="${href}"><div><p class="what">${esc(what)}</p><span class="with">${keys.length?`<span class="tokens">${keys.map(token).join("")}</span>`:""}${sub}</span>${line?`<span class="last" dir="auto">${esc(line)}</span>`:""}</div></a>`;
-  app.innerHTML = `<div class="narrow"><h1>Conversations</h1>
-    ${part("Ready to start", open.filter(c=>c.match).map(c => row("#wait/"+c.id, c.what, PEOPLE[c.match].name+" fits your card", [c.match])))}
-    ${part("Talking", S.talks.filter(t=>!t.done).map(t => row("#talk/"+t.id, t.what, "With "+names(t), group(t), last(t))))}
-    ${part("Looking for people", open.filter(c=>!c.match).map(c => row("#wait/"+c.id, c.what, "Your card is open")))}
-    ${part("Finished", S.talks.filter(t=>t.done).map(t => row("#end/"+t.id, t.what, "With "+names(t), group(t))))}
-    ${open.length+S.talks.length?"":`<p class="lead" style="margin-top:1rem">Nothing here yet. A conversation begins with a card.</p><p style="margin-top:1.2rem"><a class="btn" href="#start">Write a card</a></p>`}
-  </div>`;
+  const people = keys => `<span class="tokens">${keys.map(token).join("")}</span>`;
+  const conv = (href, what, first, second="") => `<li><a class="conv" href="${href}"><div class="paper half"><p class="what">${esc(what)}</p>${first}</div>${second?`<div class="other">${second}</div>`:""}</a></li>`;
+  const items = old
+    ? done.map(t => `<li><a class="conv whole" href="#end/${t.id}"><p class="what">${esc(t.what)}</p><p class="with">${people(group(t))}With ${names(t)}</p>${t.line?`<p class="hint">Still open: ${esc(t.line)}</p>`:""}${t.closed?"":`<p class="go">Say how it went</p>`}</a></li>`)
+    : [...open.filter(c => c.match).map(c => conv("#wait/"+c.id, c.what, "", `<p class="with">${people([c.match])}<b>${PEOPLE[c.match].name} fits your card</b></p><span class="btn">See ${PEOPLE[c.match].name}'s half</span>`)),
+       ...now.map(t => conv("#talk/"+t.id, t.what, "", `<p class="with">${people(group(t))}<b>Talking with ${names(t)}</b></p><p class="last" dir="auto">${esc(last(t))}</p>`)),
+       ...open.filter(c => !c.match).map(c => conv("#wait/"+c.id, c.what, `<p class="hint">Looking for people</p>`))];
+  const n = open.length + now.length;
+  app.innerHTML = `<h1>Conversations</h1>
+    <nav class="tabs" aria-label="Conversations"><a href="#talks" ${old?"":'aria-current="page"'}>Now <span>${n}</span></a><a href="#finished" ${old?'aria-current="page"':""}>Finished <span>${done.length}</span></a></nav>
+    ${items.length ? `<ul class="convs">${items.join("")}</ul>` : old ? `<p class="lead">Nothing finished yet. Conversations come here when you finish them.</p>`
+      : `<p class="lead">Nothing here yet. A conversation begins with a card.</p><p style="margin-top:1.2rem"><a class="btn" href="#start">Write a card</a></p>`}`;
 }
 const group = t => [t.who, ...(t.more || (t.third ? [t.third] : []))];
 const names = t => new Intl.ListFormat("en").format(group(t).map(k => PEOPLE[k].name));
@@ -404,14 +408,15 @@ function known(){
 }
 
 /* ---------- routing ---------- */
-const R = {known,start,card,wait,cards,join,talks,talk,end,you};
+const finished = () => talks(true);
+const R = {finished,known,start,card,wait,cards,join,talks,talk,end,you};
 function render(){
   clearTimeout(timer);
   const [name,id] = (location.hash.slice(1) || "start").split("/");
-  (R[name] || start)(id);
+  name === "talks" ? talks() : (R[name] || start)(id);
   document.body.classList.toggle("intalk", !!$(".talk"));
-  const tab = {cards:"cards",join:"cards",talks:"talks",talk:"talks",wait:"talks",end:"talks",you:"you",known:"you"}[name];
-  document.querySelectorAll("nav a").forEach(a => a.hash === "#"+tab ? a.setAttribute("aria-current","page") : a.removeAttribute("aria-current"));
+  const tab = {finished:"talks",cards:"cards",join:"cards",talks:"talks",talk:"talks",wait:"talks",end:"talks",you:"you",known:"you"}[name];
+  document.querySelectorAll("header nav a").forEach(a => a.hash === "#"+tab ? a.setAttribute("aria-current","page") : a.removeAttribute("aria-current"));
   const n = S.talks.filter(t=>!t.done).length + S.mine.filter(c=>c.state==="open").length;
   document.getElementById("count").textContent = n || "";
 }

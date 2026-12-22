@@ -22,6 +22,11 @@ const WANT = {Learn:"learn",Debate:"debate",Create:"create something",Support:"f
 const OTHER = "Something else";
 const sentence = a => new Intl.ListFormat("en").format(a);
 /* A card can mix several kinds of talk; OTHER carries the person's own words. */
+/* A long text is never kept; only a short theme the person approves. */
+const THEMES = [[/country|abroad|moved|immigra|city/i,"Started again in a new place"],[/job|career|work|business|compan/i,"Changed direction in work"],[/child|son|daughter|kids|parent|mother|father|family/i,"Family and care"],[/lost|loss|died|death|grie/i,"Living with loss"],[/god|faith|church|relig|spirit/i,"Faith and doubt"],[/sick|ill|health|hospital/i,"Health and limits"],[/wonder|curious|why/i,"Asking why"]];
+const theme = t => { const x = THEMES.find(([r]) => r.test(t)); return x ? x[1] : "Something that changed my view"; };
+const kept = () => S.you.stories.map((s,i) => ({...s,i})).filter(s => s.k && s.use !== 2);
+const IDENT = /[\w.+-]+@[\w-]+\.\w|(\+?\d[\s().-]?){9,}|\b(my name is|my full name|i live (in|at|on)|i work (at|for)|my address)\b/i;
 const arr = g => Array.isArray(g) ? g : g ? [g] : [];
 const kinds = c => arr(c.goal).map(g => g === OTHER ? (c.other || "").trim() || OTHER : g);
 const HOW = ["Lived it","Studied it","Curious about it"];
@@ -29,8 +34,8 @@ const CAME = ["Has lived it","Has studied it","Is curious about it"];
 const USE = ["Use for matching only","The guide may remind me of it","Don't use"];
 const BELIEFS = ["Most people can change if they want to","Family comes before personal plans","Some questions are better left alone"];
 
-const fresh = () => ({ draft:{what:"",premises:"",goal:[],other:"",result:"",who:"",how:[]}, mine:[], talks:[], n:1, invite:true,
-  you:{ stories:[{t:"",use:0,how:0}], beliefs:["","",""], depth:"" } });
+const fresh = () => ({ draft:{what:"",premises:"",goal:[],other:"",result:"",who:"",how:[]}, mine:[], talks:[], ideas:[], n:1, invite:true,
+  you:{ nick:"", stories:[{t:"",use:0,how:0}], beliefs:["","",""], depth:"" } });
 let S = fresh();
 try { const x = JSON.parse(localStorage.getItem(KEY)); if (x && x.you){ S = Object.assign(fresh(), x); S.draft = {...fresh().draft, ...S.draft, goal:arr(S.draft.goal)}; } } catch(e){}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){} };
@@ -240,13 +245,18 @@ function talk(id){
   app.innerHTML = `<div class="narrow paper talk">
     <div class="talktop"><p class="what">${esc(t.what)}</p><p class="hint">With ${names(t)}. ${arr(t.goal).length?`Kind of talk: ${esc(sentence(arr(t.goal)))}. `:""}${group(t).length+1} of up to 4 people.</p></div>
     <ul class="msgs">${t.msgs.map(m => m.w==="all" ? `<li class="all">${esc(m.t)}</li>` :
-      `<li class="${m.w==="me"?"me":""}"><b>${m.w==="me"?"You":PEOPLE[m.w].name}</b><p>${esc(m.t)}</p></li>`).join("")}</ul>
+      `<li class="${m.w==="me"?"me":""}"><b>${m.w==="me"?esc(S.you.nick||"You"):PEOPLE[m.w].name}</b><p>${esc(m.t)}</p></li>`).join("")}</ul>
     ${tip ? `<div class="tip"><b>The guide, only to you</b><p>${tip}</p><button class="link" id="hide">Hide this</button></div>`:""}
     <form id="f"><label for="m">Your reply</label><textarea id="m" rows="3" maxlength="1500" required></textarea>
+      <div id="ident" role="alert" hidden><p class="warn">This may tell people who you are or where to find you.</p><button type="button" class="link" id="anyway">Send it anyway</button></div>
       <div class="row" style="margin-top:.7rem"><button class="btn">Send</button><button type="button" class="btn quiet" id="fin">Finish</button></div></form>
     <div class="row">${t.step>=1 && group(t).length<3 ? `<button class="link" id="third">Let another person join</button>`:""}
       <button class="link" id="leave">Leave this conversation</button></div></div>`;
+  let sure = false;
+  $("#m").oninput = () => { $("#ident").hidden = true; };
+  $("#anyway").onclick = () => { sure = true; $("#f").requestSubmit(); };
   $("#f").onsubmit = e => { e.preventDefault(); const v = $("#m").value.trim(); if (!v) return;
+    if (IDENT.test(v) && !sure){ $("#ident").hidden = false; return $("#m").focus(); }
     t.msgs.push({w:"me",t:v}); const r = replies(t), from = group(t)[t.step % group(t).length]; t.step++; save(); talk(id); $("#m").focus({preventScroll:true});
     setTimeout(() => { if (!S.talks.includes(t) || t.done) return; t.msgs.push({w:from,t:r}); save();
       if (location.hash === "#talk/"+id){ const v2 = $("#m").value, f = document.activeElement === $("#m"); talk(id); $("#m").value = v2; if (f) $("#m").focus({preventScroll:true}); say(PEOPLE[from].name+": "+r); lastMsg(); } }, 1500);
@@ -270,7 +280,8 @@ function end(id){
     app.innerHTML = `<div class="narrow stack"><h1>${t.again.length ? `You and ${new Intl.ListFormat("en").format(t.again.map(k=>PEOPLE[k].name))} want to talk again` : "This conversation is closed"}</h1>
       <p class="lead">${t.again.length ? "Bring a new question, or invite someone new along." : "Your answers stay private."}</p>
       ${t.line?`<div class="paper half stack"><p class="hint">Still open</p><p class="what">${esc(t.line)}</p><button class="btn" id="next">Make this a new card</button></div>`:""}
-      <a class="btn ${t.line?"quiet":""}" href="#start">Write a card</a></div>`;
+      <a class="btn ${t.line?"quiet":""}" href="#start">Write a card</a>
+      <p><a href="#known">See what we know about you</a></p></div>`;
     if (t.line) $("#next").onclick = () => { S.draft = {...fresh().draft, what:t.line}; save(); go("#card"); };
     return;
   }
@@ -281,17 +292,24 @@ function end(id){
       <div><label for="line">What question is still open?</label><p class="hint">It can become your next card.</p><textarea id="line" rows="2" maxlength="200"></textarea></div>
       <fieldset class="pick"><legend>Who would you talk with again?</legend><p class="hint">They only find out if they choose you too.</p><div class="opts">
         ${group(t).map(k=>`<label><input type="checkbox" name="again" value="${k}">${PEOPLE[k].name}</label>`).join("")}</div></fieldset>
+      ${t.step > 1 ? `<fieldset class="pick"><legend>May we keep one idea from this talk?</legend><p class="hint">No names and no personal stories. It's kept only if everyone agrees, and no answer means no.</p>
+        <label for="idea" class="sr">The idea</label><textarea id="idea" rows="2" maxlength="200">Trying something small can teach more than waiting to be sure.</textarea><div class="opts">
+        ${["Yes","No"].map(x=>`<label><input type="radio" name="keep" value="${x}">${x}</label>`).join("")}</div></fieldset>`:""}
       <button class="btn">Close the conversation</button></div></form>`;
   $("#f").onsubmit = e => { e.preventDefault(); const v = n => ($(`[name=${n}]:checked`)||{}).value || "";
-    t.got = v("got"); t.again = [...app.querySelectorAll("[name=again]:checked")].map(e => e.value); t.line = $("#line").value.trim(); t.closed = true; save(); render(); };
+    t.got = v("got"); t.again = [...app.querySelectorAll("[name=again]:checked")].map(e => e.value); t.line = $("#line").value.trim(); t.closed = true;
+    if (v("keep") === "Yes" && $("#idea").value.trim()) S.ideas.push($("#idea").value.trim());
+    save(); render(); };
 }
 
 function you(){
   const y = S.you, Q = ["What has changed how you see things?","What do you understand that others often get wrong?","What can't you stop wondering about?"];
   app.innerHTML = `<div class="narrow stack"><h1>What you bring</h1>
     <p class="lead">Things you've lived, studied or are curious about. None counts more than another, and this isn't a résumé. Only you ever tell these to anyone.</p>
+    <p><a href="#known">What we know about you</a></p>
     <div class="paper half stack">
       ${y.stories.map((s,i)=>`<div class="${i?"story":""}"><label for="s${i}">${Q[Math.min(i,2)]}</label><textarea id="s${i}" data-s="${i}" rows="3" maxlength="600">${esc(s.t)}</textarea>
+        <label for="k${i}" style="margin-top:.7rem">What we keep from this</label><p class="hint">Only these few words. Change them if they say too much.</p><input type="text" id="k${i}" data-k="${i}" maxlength="60" value="${esc(s.k||"")}">
         <label for="h${i}" class="sr">How do you know it?</label><select id="h${i}" data-h="${i}">${HOW.map((u,k)=>`<option value="${k}" ${(s.how||0)===k?"selected":""}>${u}</option>`).join("")}</select>
         <label for="u${i}" class="sr">How may we use this?</label><select id="u${i}" data-u="${i}">${USE.map((u,k)=>`<option value="${k}" ${s.use===k?"selected":""}>${u}</option>`).join("")}</select></div>`).join("")}
       ${y.stories.length<5?`<button class="link" id="more">Add another</button>`:""}
@@ -300,19 +318,47 @@ function you(){
       <p class="hint">Saved in this browser as you type.</p>
     </div></div>`;
   on("[data-s]","input",e=>{ y.stories[e.target.dataset.s].t = e.target.value; save(); });
+  on("[data-s]","change",e=>{ const s = y.stories[e.target.dataset.s]; if (s.t.trim() && !s.k){ s.k = theme(s.t); $("#k"+e.target.dataset.s).value = s.k; save(); } });
+  on("[data-k]","input",e=>{ y.stories[e.target.dataset.k].k = e.target.value; save(); });
   on("[data-h]","change",e=>{ y.stories[e.target.dataset.h].how = +e.target.value; save(); });
   on("[data-u]","change",e=>{ y.stories[e.target.dataset.u].use = +e.target.value; save(); });
   BELIEFS.forEach((_,i)=>on(`[name=b${i}]`,"change",e=>{ y.beliefs[i]=e.target.value; save(); }));
   if ($("#more")) $("#more").onclick = () => { y.stories.push({t:"",use:0,how:0}); save(); you(); $(`#s${y.stories.length-1}`).focus(); };
 }
 
+function known(){
+  const y = S.you, rows = [];
+  const group = (title, note, items) => `<section class="group"><h2>${title}</h2><p class="hint">${note}</p>${items.length ? `<ul class="known">${items.map(([text, sub, del]) => {
+    rows.push(del); return `<li><div><p>${esc(text)}</p>${sub?`<p class="hint">${esc(sub)}</p>`:""}</div><button class="link" data-del="${rows.length-1}" aria-label="Delete: ${esc(text)}">Delete</button></li>`; }).join("")}</ul>` : `<p class="none">Nothing kept.</p>`}</section>`;
+  const cut = a => x => { const i = a.indexOf(x); if (i > -1) a.splice(i, 1); };
+  const dropTalk = t => { cut(S.talks)(t); S.mine = S.mine.filter(c => c.talk !== t.id); };
+  app.innerHTML = `<div class="narrow stack"><h1>What we know about you</h1>
+    <p class="lead">We don't ask who you are. We keep only what you approve, this page shows all of it, and you can delete it anytime.</p>
+    <div class="paper sheet">
+      <section class="group"><label for="nick"><span class="h2">Nickname</span></label><p class="hint">What people see in a conversation. Please don't use your full name.</p><input type="text" id="nick" maxlength="24" value="${esc(y.nick||"")}"></section>
+      ${group("Themes","Used to find people for a question. They never see why you were chosen.", kept().map(s => [s.k, HOW[s.how||0], () => { y.stories.splice(s.i,1); if (!y.stories.length) y.stories.push({t:"",use:0,how:0}); }]))}
+      ${group("Beliefs","Used only for matching, and never shown to anyone.", BELIEFS.map((b,i) => [b,i]).filter(([,i]) => y.beliefs[i]).map(([b,i]) => [b, y.beliefs[i], () => { y.beliefs[i] = ""; }]))}
+      ${group("Open cards","Visible to people who may want to talk about them.", S.mine.filter(c => c.state === "open").map(c => [c.what, "", () => cut(S.mine)(c)]))}
+      ${group("Conversations","Kept in full, so you can come back to them. Seen only by the people in them.", S.talks.map(t => [t.what, `With ${names(t)}`, () => dropTalk(t)]))}
+      ${group("Ideas you agreed to share","No names attached. Our guide can use them to help other people prepare.", S.ideas.map(x => [x, "Everyone in the talk agreed", () => cut(S.ideas)(x)]))}
+      ${group("Contact","Used only to tell you when people fit your card. Kept apart from everything else.", [])}
+    </div>
+    <h2>What we never ask for</h2><p>Your real name, photo, employer, exact age or address.</p>
+    <h2>What we can't promise</h2><p>People may recognize you from what you choose to tell them. We warn you before you send details that could identify you.</p>
+    <div id="all"><button class="btn quiet" id="wipe">Delete everything</button></div></div>`;
+  $("#nick").oninput = e => { y.nick = e.target.value; save(); };
+  on("[data-del]","click",e => { rows[e.target.dataset.del](); save(); render(); say("Deleted."); app.focus({preventScroll:true}); });
+  $("#wipe").onclick = () => { $("#all").innerHTML = `<p style="margin-bottom:.8rem">This deletes your themes, cards, conversations and ideas. It can't be undone.</p><div class="row"><button class="btn" id="sure">Delete everything</button><button class="btn quiet" id="keepit">Keep it</button></div>`;
+    $("#keepit").focus(); $("#keepit").onclick = () => known(); $("#sure").onclick = () => { S = fresh(); save(); render(); say("Everything was deleted."); scrollTo(0,0); }; };
+}
+
 /* ---------- routing ---------- */
-const R = {start,card,wait,cards,join,talks,talk,end,you};
+const R = {known,start,card,wait,cards,join,talks,talk,end,you};
 function render(){
   clearTimeout(timer);
   const [name,id] = (location.hash.slice(1) || "start").split("/");
   (R[name] || start)(id);
-  const tab = {cards:"cards",join:"cards",talks:"talks",talk:"talks",wait:"talks",end:"talks",you:"you"}[name];
+  const tab = {cards:"cards",join:"cards",talks:"talks",talk:"talks",wait:"talks",end:"talks",you:"you",known:"you"}[name];
   document.querySelectorAll("nav a").forEach(a => a.hash === "#"+tab ? a.setAttribute("aria-current","page") : a.removeAttribute("aria-current"));
   const n = S.talks.filter(t=>!t.done).length + S.mine.filter(c=>c.state==="open").length;
   document.getElementById("count").textContent = n || "";

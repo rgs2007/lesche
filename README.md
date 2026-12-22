@@ -14,6 +14,10 @@ The card asks:
 
 **This is only a mock.** There is no server and no AI. The people and replies are invented, matching is a simple word comparison, and what you type stays in your browser.
 
+## Privacy, as designed
+
+No real names, photos, employers or addresses. Only short, approved themes are kept. Conversations are kept in full, seen only by the people in them, until deleted. An idea from a talk is kept only if everyone in it agrees. The "What we know about you" page shows everything kept, with a delete button for each item.
+
 ## Files
 
 - `index.html`, `style.css`, `app.js`: plain HTML, CSS and JavaScript, no build step

@@ -87,3 +87,14 @@ section+section{margin-top:3.5rem}
 .tip .link{padding-bottom:0}
 .story{border-top:1px solid #c7d1ea;padding-top:1rem}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;scroll-behavior:auto!important}}
+
+/* What we know about you */
+.sheet{padding:.4rem 1.35rem 1.4rem}
+.group{padding:1.3rem 0}
+.group+.group{margin:0;border-top:1px solid #c7d1ea}
+.group h2,.h2{font:700 1.4rem/1.15 var(--head);word-spacing:-.14em}
+.known{list-style:none;margin:.6rem 0 0;padding:0}
+.known li{display:flex;justify-content:space-between;align-items:flex-start;gap:1rem;padding:.55rem 0}
+.known li>div{min-width:0;overflow-wrap:anywhere;padding-top:.45rem}
+.known .link{flex:none;color:var(--red);min-height:44px}
+.none{margin-top:.6rem}

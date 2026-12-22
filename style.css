@@ -14,8 +14,8 @@ textarea,input{caret-color:var(--blue)}
 [hidden]{display:none!important}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--sage);color:var(--ink);font:400 1rem/1.55 var(--body);min-height:100vh}
-h1,h2,h3,.what{font-family:var(--head);font-weight:700;line-height:1.12;margin:0;word-spacing:-.14em;text-wrap:balance}
-h1{font-size:clamp(2.3rem,9vw,3.9rem);letter-spacing:-.01em}
+h1,h2,h3,.what{font-family:var(--head);font-weight:700;line-height:1.12;margin:0;word-spacing:-.2em;text-wrap:balance}
+h1{font-size:clamp(2.2rem,8.6vw,3.3rem);letter-spacing:-.01em}
 h2{font-size:1.75rem}
 p{margin:0}
 a{color:inherit}
@@ -47,11 +47,11 @@ main{max-width:68rem;margin:auto;padding:1rem 1.1rem 5rem}
 .what{font-size:1.65rem;overflow-wrap:anywhere}
 label,.q{display:block;font-weight:600;line-height:1.35}
 .hint{font-size:.98rem;line-height:1.45;color:var(--soft);font-weight:400}
-textarea,input[type=text],select{width:100%;margin-top:.4rem;padding:.7rem .8rem;background:var(--field);border:0;border-bottom:2px solid var(--blue);border-radius:0;font-size:1rem;line-height:1.45;resize:vertical}
+textarea,input[type=text],select{width:100%;min-width:0;margin-top:.4rem;padding:.7rem .8rem;background:var(--field);border:0;border-bottom:2px solid var(--blue);border-radius:0;font-size:1rem;line-height:1.45;resize:none;field-sizing:content}
 textarea::placeholder,input::placeholder{color:#666;opacity:1}
-textarea.big{font:700 1.5rem/1.2 var(--head);word-spacing:-.14em}
+textarea.big{font:700 1.5rem/1.2 var(--head);word-spacing:-.2em}
 .btn{display:inline-block;border:0;cursor:pointer;background:var(--blue);color:#fff;font-weight:650;padding:.8rem 1.25rem;border-radius:3px;text-decoration:none;min-height:44px}
-.btn.quiet{background:transparent;color:inherit;box-shadow:inset 0 0 0 1.5px currentColor}
+.btn.quiet{background:transparent;color:var(--blue);box-shadow:inset 0 0 0 1.5px currentColor}
 .btn:hover{filter:brightness(1.08)}
 .link,main a:not(.btn):not(.item):not(.back){color:var(--blue)}
 .demo button{color:var(--blue)}
@@ -65,10 +65,16 @@ textarea.big{font:700 1.5rem/1.2 var(--head);word-spacing:-.14em}
 .opts .wide{grid-column:1/-1}
 .three{grid-template-columns:repeat(3,1fr)}
 .three label{font-size:.93rem;line-height:1.3;display:flex;align-items:center}
-.opts label{position:relative;cursor:pointer;background:var(--field);padding:.65rem .8rem;font-weight:500}
+.opts label{position:relative;cursor:pointer;background:var(--paper);box-shadow:inset 0 0 0 1.5px #6F8376;border-radius:3px;padding:.65rem .8rem;font-weight:500;color:var(--ink)}
+.opts label:hover{box-shadow:inset 0 0 0 1.5px var(--blue)}
 .opts input{position:absolute;opacity:0}
-.opts label:has(:checked){background:var(--blue);color:#fff}
+.opts label:has(:checked){background:#E4EAF9;box-shadow:inset 0 0 0 2px var(--blue);font-weight:650;padding-right:2.1rem}
+.opts label:has(:checked)::after{content:"";position:absolute;right:.85rem;top:calc(50% - .5rem);width:.42rem;height:.75rem;border:solid var(--blue);border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}
+.three label:has(:checked){padding-right:1.7rem}.three label:has(:checked)::after{right:.7rem}
 .opts label:has(:focus-visible){outline:3px solid var(--ink);outline-offset:2px}
+#warn{border:1.5px solid var(--pine);color:var(--ink);padding:.7rem .9rem;margin-top:.7rem;font-size:.98rem}
+#wipe,#sure{color:var(--red)}#sure{background:var(--red);color:#fff}
+.other h2{margin-bottom:.2rem}.other h2+.pick{margin-top:.9rem}
 .warn{color:var(--red);font-size:.93rem;margin-top:.4rem}
 dl{margin:0}dt{font-size:.98rem;color:var(--soft);margin-top:.9rem}dd{margin:.05rem 0 0;font-weight:550;overflow-wrap:anywhere}
 .other dt{color:#4A4021}
@@ -155,7 +161,7 @@ section.part+section.part{margin-top:2.4rem}
 .sheet{padding:.4rem 1.35rem 1.4rem}
 .group{padding:1.3rem 0}
 .group+.group{margin:0;border-top:1px solid var(--line)}
-.group h2,.h2{font:700 1.4rem/1.15 var(--head);word-spacing:-.14em}
+.group h2,.h2{font:700 1.4rem/1.15 var(--head);word-spacing:-.2em}
 .known{list-style:none;margin:.6rem 0 0;padding:0}
 .undo{position:fixed;left:50%;bottom:calc(1rem + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:2;display:flex;align-items:center;gap:1.2rem;background:var(--ink);color:#fff;padding:.25rem 1.2rem}
 .undo .link,.undo .link:hover{color:#fff;font-weight:650;min-height:44px}
@@ -165,3 +171,7 @@ section.part+section.part{margin-top:2.4rem}
 .known li>div{min-width:0;overflow-wrap:anywhere;padding-top:.45rem}
 .known .link{flex:none;color:var(--red);min-height:44px}
 .none{margin-top:.6rem}
+/* Room for a real answer, not one word */
+.paper textarea,.other textarea{min-height:4.5rem}
+.paper textarea.big{min-height:6.4rem}
+.paper .write textarea{min-height:48px}

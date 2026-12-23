@@ -20,7 +20,9 @@ No real names, photos, employers or addresses. Only short, approved themes are k
 
 ## Cards and conversations
 
-A card is a question waiting for people. It becomes a conversation only when people start talking about it, so the two live on separate pages. Conversations are not finished or closed: they go quiet, and people can come back or leave.
+A card is a question waiting for people. When someone accepts it, a private conversation opens. While it has fewer than four members, others can ask to join, and any one member can let them in; they see only what is written from then on. A card can have several conversations.
+
+Members can close a conversation to new people, delete their own messages, block someone (this affects only new cards and conversations) or send a report. Blocking, hiding and reporting are silent. Conversations have no end: they go quiet, and people can come back or leave.
 
 ## Languages
 

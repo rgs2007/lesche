@@ -201,3 +201,13 @@ footer .hint{flex:1 1 16rem}
 .intalk footer{display:none}
 .from{display:flex;flex-wrap:wrap;align-items:center;gap:0 .5rem;font-size:.92rem;color:var(--soft)}
 .from .link{padding:.45rem 0;min-height:36px}
+.gone{color:var(--soft);font-style:italic}
+.me .from{justify-content:flex-end}
+.convs.one{grid-template-columns:minmax(0,1fr)}
+.opts.rep{grid-template-columns:minmax(0,1fr)}.opts.rep label{line-height:1.4;font-weight:400}.opts.rep label:has(:checked){font-weight:400}
+.more a.link{display:flex;align-items:center}
+.tip .row{margin:.7rem 0 .6rem}.tip .hint{margin-top:.4rem}.tip>p[data-raw]{margin-top:.3rem}
+#hidebox+.hint{margin-top:.6rem}
+.other .hint{color:#4A4021}
+.stack>h2+.convs{margin-top:.8rem}
+.half>.what+.hint{margin-top:.5rem}
